@@ -1,0 +1,37 @@
+{
+    "id": "dQw4w9WgXcQ",
+    "title": "Mon clip été — 🎵 version longue",
+    "formats": [
+        {"format_id": "sb0", "ext": "mhtml", "vcodec": "none", "acodec": "none", "width": 320, "height": 180, "format_note": "storyboard"},
+        {"format_id": "139", "ext": "m4a", "vcodec": "none", "acodec": "mp4a.40.5", "height": null, "abr": 48.8},
+        {"format_id": "140", "ext": "m4a", "vcodec": "none", "acodec": "mp4a.40.2", "height": null, "abr": 129.5},
+        {"format_id": "251", "ext": "webm", "vcodec": "none", "acodec": "opus", "height": null, "abr": 135.9},
+        {"format_id": "18", "ext": "mp4", "vcodec": "avc1.42001E", "acodec": "mp4a.40.2", "width": 640, "height": 360},
+        {"format_id": "134", "ext": "mp4", "vcodec": "avc1.4d401e", "acodec": "none", "width": 640, "height": 360},
+        {"format_id": "136", "ext": "mp4", "vcodec": "avc1.4d401f", "acodec": "none", "width": 1280, "height": 720},
+        {"format_id": "247", "ext": "webm", "vcodec": "vp9", "acodec": "none", "width": 1280, "height": 720},
+        {"format_id": "137", "ext": "mp4", "vcodec": "avc1.640028", "acodec": "none", "width": 1920, "height": 1080},
+        {"format_id": "248", "ext": "webm", "vcodec": "vp9", "acodec": "none", "width": 1920, "height": 1080}
+    ],
+    "thumbnails": [
+        {"url": "https://i.ytimg.com/vi/dQw4w9WgXcQ/default.jpg", "id": "0"},
+        {"url": "https://i.ytimg.com/vi_webp/dQw4w9WgXcQ/maxresdefault.webp", "id": "41"}
+    ],
+    "thumbnail": "https://i.ytimg.com/vi_webp/dQw4w9WgXcQ/maxresdefault.webp",
+    "description": "Description de test.",
+    "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+    "channel_url": "https://www.youtube.com/channel/UCuAXFkgsw1L7xaCfnd5JJOw",
+    "duration": 212,
+    "view_count": 1000,
+    "age_limit": 0,
+    "webpage_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    "live_status": "not_live",
+    "is_live": false,
+    "was_live": false,
+    "channel": "Chaîne d'essai",
+    "uploader": "Chaîne d'essai (uploader)",
+    "availability": "public",
+    "duration_string": "3:32",
+    "_type": "video",
+    "_version": {"version": "2026.12.12", "repository": "yt-dlp/yt-dlp"}
+}

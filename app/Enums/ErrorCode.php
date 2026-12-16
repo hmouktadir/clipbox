@@ -27,6 +27,8 @@ enum ErrorCode: string
 
     // Exécution
     case NetworkError = 'NETWORK_ERROR';
+    case AccessBlocked = 'ACCESS_BLOCKED';
+    case AnalysisFailed = 'ANALYSIS_FAILED';
     case YtDlpOutdated = 'YTDLP_OUTDATED';
     case YtDlpMissing = 'YTDLP_MISSING';
     case FfmpegMissing = 'FFMPEG_MISSING';
@@ -61,6 +63,8 @@ enum ErrorCode: string
             self::DurationExceeded => 'Cette vidéo dépasse la durée maximale autorisée.',
             self::FormatUnavailable => 'Le format demandé n\'est pas disponible pour cette vidéo.',
             self::NetworkError => 'Problème de connexion réseau. Vérifiez votre accès à Internet puis réessayez.',
+            self::AccessBlocked => 'YouTube refuse temporairement la requête (vérification anti-robot ou trop de requêtes). Réessayez plus tard ou mettez à jour yt-dlp.',
+            self::AnalysisFailed => 'Impossible d\'analyser ce lien. Réessayez ; si le problème persiste, mettez à jour yt-dlp.',
             self::YtDlpOutdated => 'yt-dlp semble obsolète. Mettez-le à jour (voir le README) puis réessayez.',
             self::YtDlpMissing => 'yt-dlp est introuvable. Vérifiez YTDLP_PATH dans le fichier .env.',
             self::FfmpegMissing => 'FFmpeg est introuvable. Vérifiez FFMPEG_PATH dans le fichier .env.',
@@ -86,7 +90,8 @@ enum ErrorCode: string
             self::VideoUnavailable, self::VideoPrivate, self::VideoRemoved,
             self::VideoRestricted, self::FormatUnavailable => 422,
             self::DiskFull, self::FileTooLarge => 507,
-            self::NetworkError, self::YtDlpOutdated, self::Timeout => 502,
+            self::NetworkError, self::AccessBlocked, self::AnalysisFailed,
+            self::YtDlpOutdated, self::Timeout => 502,
             self::YtDlpMissing, self::FfmpegMissing => 503,
             self::Interrupted, self::DownloadFailed, self::InternalError => 500,
         };

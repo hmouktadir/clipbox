@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\YtDlp\ProcessYtDlpClient;
+use App\YtDlp\YtDlpClient;
+use App\YtDlp\YtDlpCommandBuilder;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -10,7 +13,11 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    public function register(): void {}
+    public function register(): void
+    {
+        $this->app->bind(YtDlpCommandBuilder::class, fn () => YtDlpCommandBuilder::fromConfig());
+        $this->app->bind(YtDlpClient::class, ProcessYtDlpClient::class);
+    }
 
     public function boot(): void
     {
