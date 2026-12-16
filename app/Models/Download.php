@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
 
 /**
@@ -147,6 +148,34 @@ class Download extends Model
         $this->syncOriginal();
 
         return $this;
+    }
+
+    /**
+     * Passe en échec si le téléchargement est encore actif ; sans effet sinon
+     * (déjà terminé, annulé, supprimé ou modifié entre-temps).
+     *
+     * @return bool vrai si l'échec a été enregistré
+     */
+    public function markFailed(ErrorCode $code, ?string $message = null): bool
+    {
+        try {
+            $this->refresh();
+
+            if (! $this->status->isActive()) {
+                return false;
+            }
+
+            $this->transitionTo(DownloadStatus::Failed, [
+                'error_code' => $code,
+                'error_message' => $message ?? $code->message(),
+                'speed' => null,
+                'eta_seconds' => null,
+            ]);
+
+            return true;
+        } catch (InvalidStatusTransition|ModelNotFoundException) {
+            return false;
+        }
     }
 
     public function isClip(): bool

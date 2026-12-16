@@ -25,6 +25,15 @@ final class BinaryLocator
     }
 
     /**
+     * @throws YtDlpException FFMPEG_MISSING
+     */
+    public function ffmpeg(): string
+    {
+        return $this->find((string) config('clipbox.binaries.ffmpeg'))
+            ?? throw new YtDlpException(ErrorCode::FfmpegMissing);
+    }
+
+    /**
      * Chemin absolu ou nom présent dans le PATH ; null si introuvable.
      */
     public function find(string $configured): ?string

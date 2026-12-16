@@ -76,4 +76,19 @@ return [
     // Intervalle minimal entre deux écritures de progression en base, en secondes.
     'progress_write_interval' => 1.0,
 
+    'worker' => [
+        // Pause entre deux tours de la boucle de surveillance de yt-dlp, en secondes.
+        'poll_interval' => 0.25,
+
+        // Intervalle entre deux vérifications d'une demande d'annulation, en secondes.
+        'cancel_check_interval' => 0.5,
+
+        // Le job signale qu'il est vivant (updated_at) à cet intervalle, en secondes.
+        'heartbeat_interval' => 10,
+
+        // Sans signe de vie depuis ce délai, un téléchargement en cours est
+        // considéré comme interrompu (worker arrêté ou bloqué), en secondes.
+        'stale_after_seconds' => (int) env('CLIPBOX_STALE_AFTER', 120),
+    ],
+
 ];

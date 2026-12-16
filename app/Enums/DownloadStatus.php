@@ -77,4 +77,21 @@ enum DownloadStatus: string
     {
         return array_values(array_filter(self::cases(), fn (self $s) => $s->isActive()));
     }
+
+    /**
+     * @return list<self>
+     */
+    public static function running(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $s) => $s->isRunning()));
+    }
+
+    /**
+     * @param  list<self>  $statuses
+     * @return list<string>
+     */
+    public static function values(array $statuses): array
+    {
+        return array_map(fn (self $s) => $s->value, $statuses);
+    }
 }

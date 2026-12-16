@@ -2,6 +2,9 @@
 
 namespace App\YtDlp;
 
+use App\Downloads\DownloadSpec;
+use App\Downloads\Progress\ProgressParser;
+use App\Enums\OutputFormat;
 use App\Youtube\YoutubeUrl;
 use InvalidArgumentException;
 
@@ -52,6 +55,88 @@ final class YtDlpCommandBuilder
             '--dump-single-json',
             '--',
             $url->canonical(),
+        ];
+    }
+
+    /**
+     * Téléchargement dans le dossier de travail $workDir, sous le nom fixe
+     * « media.<ext> ». La progression et le chemin final sont émis en JSON
+     * (voir ProgressParser).
+     *
+     * @return list<string>
+     */
+    public function download(string $binary, ?string $ffmpeg, DownloadSpec $spec, string $workDir, int $maxFilesizeMb): array
+    {
+        return [
+            $binary,
+            ...$this->commonOptions(),
+            '--newline',
+            '--progress',
+            '--no-part',
+            '--no-mtime',
+            '--windows-filenames',
+            ...($ffmpeg === null ? [] : ['--ffmpeg-location', $ffmpeg]),
+            '--max-filesize', max(1, $maxFilesizeMb).'M',
+            '--paths', $workDir,
+            '--output', 'media.%(ext)s',
+            '--progress-template', ProgressParser::DOWNLOAD_TEMPLATE,
+            '--progress-template', ProgressParser::POSTPROCESS_TEMPLATE,
+            '--print', ProgressParser::FORMAT_TEMPLATE,
+            '--print', ProgressParser::FILE_TEMPLATE,
+            ...$this->formatOptions($spec),
+            ...$this->clipOptions($spec),
+            '--',
+            $spec->url->canonical(),
+        ];
+    }
+
+    /**
+     * MP4 : la résolution demandée d'abord (la plus haute sans la dépasser),
+     * puis H.264 + AAC à résolution égale ; toujours remis en conteneur MP4.
+     * Audio : extraction par FFmpeg.
+     *
+     * @return list<string>
+     */
+    private function formatOptions(DownloadSpec $spec): array
+    {
+        $height = $spec->quality?->maxHeight();
+
+        return match ($spec->format) {
+            OutputFormat::Mp4 => [
+                '--format', 'bv*+ba/b',
+                '--format-sort', ($height === null ? 'res' : 'res:'.$height).',vcodec:h264,acodec:aac',
+                '--merge-output-format', 'mp4',
+                '--remux-video', 'mp4',
+            ],
+            OutputFormat::Mp3 => [
+                '--format', 'ba/b',
+                '--extract-audio',
+                '--audio-format', 'mp3',
+                '--audio-quality', '0',
+            ],
+            OutputFormat::M4a => [
+                '--format', 'ba[acodec^=mp4a]/ba/b',
+                '--extract-audio',
+                '--audio-format', 'm4a',
+            ],
+        };
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function clipOptions(DownloadSpec $spec): array
+    {
+        if (! $spec->isClip()) {
+            return [];
+        }
+
+        $section = '*'.($spec->clipStart ?? 0).'-'.($spec->clipEnd ?? 'inf');
+
+        return [
+            '--download-sections', $section,
+            // Coupe précise (réencodage autour des points de coupe) ; inutile pour l'audio seul.
+            ...($spec->format->isAudio() ? [] : ['--force-keyframes-at-cuts']),
         ];
     }
 

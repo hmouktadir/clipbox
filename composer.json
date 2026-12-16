@@ -46,6 +46,7 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
+            "@php artisan clipbox:recover --ansi",
             "npx concurrently -c \"#93c5fd,#c4b5fd,#fdba74,#86efac\" \"php artisan serve --host=127.0.0.1 --port=8000\" \"php artisan queue:work --queue=downloads,default --tries=1 --timeout=0 --sleep=1\" \"php artisan schedule:work\" \"npm run dev\" --names=server,worker,scheduler,vite --kill-others"
         ],
         "test": [

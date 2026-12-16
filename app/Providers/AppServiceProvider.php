@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Process\ProcessLauncher;
+use App\Process\SymfonyProcessLauncher;
 use App\YtDlp\ProcessYtDlpClient;
 use App\YtDlp\YtDlpClient;
 use App\YtDlp\YtDlpCommandBuilder;
@@ -17,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(YtDlpCommandBuilder::class, fn () => YtDlpCommandBuilder::fromConfig());
         $this->app->bind(YtDlpClient::class, ProcessYtDlpClient::class);
+        $this->app->bind(ProcessLauncher::class, SymfonyProcessLauncher::class);
     }
 
     public function boot(): void
