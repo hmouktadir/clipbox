@@ -2,6 +2,5 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Application React (SPA) : toutes les adresses hors /api renvoient la même page.
+Route::view('/{path?}', 'app')->where('path', '^(?!api(/|$)).*$');

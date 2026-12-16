@@ -40,7 +40,9 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
-            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 90),
+            // Doit dépasser la durée maximale d'un téléchargement : sans pcntl (Windows),
+            // un job encore en cours serait sinon relancé en parallèle par un autre worker.
+            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', (int) env('CLIPBOX_DOWNLOAD_TIMEOUT', 7200) + 600),
             'after_commit' => false,
         ],
 
