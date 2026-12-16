@@ -80,12 +80,32 @@ final class YtDlpErrorClassifier
         [ErrorCode::VideoUnavailable, ['video unavailable', 'video is unavailable', 'not available']],
     ];
 
+    /**
+     * Mémoire épuisée (FFmpeg/x264 surtout). Cherché dans toute la sortie, avant
+     * les lignes « ERROR: » : FFmpeg l'écrit sur ses propres lignes
+     * (« x264 [error]: malloc of size … failed ») et yt-dlp ne rapporte ensuite
+     * qu'un code de sortie. Ces motifs n'apparaissent pas dans un simple avertissement.
+     */
+    private const MEMORY_PATTERNS = [
+        'malloc of size',
+        'cannot allocate memory',
+        'out of memory',
+        'memoryerror',
+        'not enough memory',
+    ];
+
     public function classify(string $errorOutput, ErrorCode $fallback): ErrorCode
     {
         $text = strtolower((string) preg_replace('/\e\[[0-9;]*m/', '', $errorOutput));
 
         // Apostrophe typographique éventuelle (« you’re », « isn’t »).
         $text = str_replace("\u{2019}", "'", $text);
+
+        foreach (self::MEMORY_PATTERNS as $pattern) {
+            if (str_contains($text, $pattern)) {
+                return ErrorCode::OutOfMemory;
+            }
+        }
 
         preg_match_all('/^.*error:.*$/m', $text, $matches);
         $errorLines = implode("\n", $matches[0]);

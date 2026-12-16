@@ -35,4 +35,17 @@ final class DownloadSpec
     {
         return $this->clipStart !== null || $this->clipEnd !== null;
     }
+
+    /**
+     * Hauteur maximale demandée à yt-dlp ; null = pas de limite. Un extrait vidéo
+     * est plafonné à 1080p (VideoQuality::forClip), y compris lors d'une relance.
+     */
+    public function maxHeight(): ?int
+    {
+        if ($this->quality === null) {
+            return null;
+        }
+
+        return ($this->isClip() ? VideoQuality::forClip($this->quality) : $this->quality)->maxHeight();
+    }
 }

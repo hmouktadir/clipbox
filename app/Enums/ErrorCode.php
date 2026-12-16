@@ -34,6 +34,7 @@ enum ErrorCode: string
     case FfmpegMissing = 'FFMPEG_MISSING';
     case FileTooLarge = 'FILE_TOO_LARGE';
     case DiskFull = 'DISK_FULL';
+    case OutOfMemory = 'OUT_OF_MEMORY';
     case Timeout = 'TIMEOUT';
     case Interrupted = 'INTERRUPTED';
     case DownloadFailed = 'DOWNLOAD_FAILED';
@@ -70,6 +71,7 @@ enum ErrorCode: string
             self::FfmpegMissing => 'FFmpeg est introuvable. Vérifiez FFMPEG_PATH dans le fichier .env.',
             self::FileTooLarge => 'Le fichier dépasse la taille maximale autorisée.',
             self::DiskFull => 'Espace disque insuffisant.',
+            self::OutOfMemory => 'Mémoire insuffisante pour préparer le fichier. Fermez des applications ou choisissez une qualité plus basse, puis relancez.',
             self::Timeout => 'L\'opération a pris trop de temps et a été interrompue.',
             self::Interrupted => 'Le téléchargement a été interrompu (arrêt de l\'application). Vous pouvez le relancer.',
             self::DownloadFailed => 'Le téléchargement a échoué.',
@@ -92,7 +94,7 @@ enum ErrorCode: string
             self::DiskFull, self::FileTooLarge => 507,
             self::NetworkError, self::AccessBlocked, self::AnalysisFailed,
             self::YtDlpOutdated, self::Timeout => 502,
-            self::YtDlpMissing, self::FfmpegMissing => 503,
+            self::YtDlpMissing, self::FfmpegMissing, self::OutOfMemory => 503,
             self::Interrupted, self::DownloadFailed, self::InternalError => 500,
         };
     }

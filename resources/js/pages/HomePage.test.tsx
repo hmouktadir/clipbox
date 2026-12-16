@@ -150,3 +150,35 @@ describe('Accueil : lancement du téléchargement', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent('Espace disque insuffisant.');
     });
 });
+
+describe('Accueil : extrait d’une vidéo 4K', () => {
+    it('signale que l’extrait sera en 1080p si « Meilleure » est choisie', async () => {
+        const user = userEvent.setup();
+        mockApi({ ...emptyLists(), 'POST /videos/analyze': () => json({ data: { ...video, max_height: 2160 } }) });
+        renderWithClient(<HomePage />);
+        await user.type(screen.getByLabelText('Lien YouTube'), 'https://youtu.be/dQw4w9WgXcQ');
+        await user.click(screen.getByRole('button', { name: 'Analyser' }));
+        await screen.findByRole('heading', { level: 2, name: 'Ma vidéo de test' });
+
+        await user.click(screen.getByRole('checkbox', { name: 'Ne garder qu’un passage' }));
+        expect(screen.getByText(/L’extrait sera en 1080p/)).toBeInTheDocument();
+
+        await user.click(screen.getByRole('radio', { name: '720p' }));
+        expect(screen.queryByText(/L’extrait sera en 1080p/)).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('radio', { name: 'Audio MP3' }));
+        expect(screen.queryByText(/L’extrait sera en 1080p/)).not.toBeInTheDocument();
+    });
+
+    it('ne dit rien pour une vidéo de 1080p ou moins', async () => {
+        const user = userEvent.setup();
+        mockApi({ ...emptyLists(), 'POST /videos/analyze': () => json({ data: video }) });
+        renderWithClient(<HomePage />);
+        await user.type(screen.getByLabelText('Lien YouTube'), 'https://youtu.be/dQw4w9WgXcQ');
+        await user.click(screen.getByRole('button', { name: 'Analyser' }));
+        await screen.findByRole('heading', { level: 2, name: 'Ma vidéo de test' });
+
+        await user.click(screen.getByRole('checkbox', { name: 'Ne garder qu’un passage' }));
+        expect(screen.queryByText(/L’extrait sera en 1080p/)).not.toBeInTheDocument();
+    });
+});

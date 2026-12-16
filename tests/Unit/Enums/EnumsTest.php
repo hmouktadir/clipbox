@@ -33,3 +33,12 @@ it('refuse les valeurs hors liste', function () {
     expect(OutputFormat::tryFrom('webm'))->toBeNull()
         ->and(VideoQuality::tryFrom('4320p'))->toBeNull();
 });
+
+it('limite la qualité d’un extrait vidéo à 1080p', function (VideoQuality $quality, VideoQuality $expected) {
+    expect(VideoQuality::forClip($quality))->toBe($expected);
+})->with([
+    [VideoQuality::Best, VideoQuality::P1080],
+    [VideoQuality::P1080, VideoQuality::P1080],
+    [VideoQuality::P720, VideoQuality::P720],
+    [VideoQuality::P480, VideoQuality::P480],
+]);

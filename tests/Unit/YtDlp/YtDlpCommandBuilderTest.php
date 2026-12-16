@@ -138,3 +138,13 @@ it('omet --ffmpeg-location si aucun chemin n’est donné', function () {
     expect(downloadCommand(new DownloadSpec(YoutubeUrl::fromVideoId('dQw4w9WgXcQ'), OutputFormat::Mp3), null))
         ->not->toContain('--ffmpeg-location');
 });
+
+it('plafonne un extrait vidéo à 1080p (réencodage), y compris pour une relance', function (VideoQuality $quality, string $sort) {
+    $command = downloadCommand(new DownloadSpec(YoutubeUrl::fromVideoId('dQw4w9WgXcQ'), OutputFormat::Mp4, $quality, 10, 95));
+
+    expect(optionValue($command, '--format-sort'))->toBe($sort);
+})->with([
+    'meilleure' => [VideoQuality::Best, 'res:1080,vcodec:h264,acodec:aac'],
+    '1080p' => [VideoQuality::P1080, 'res:1080,vcodec:h264,acodec:aac'],
+    '720p' => [VideoQuality::P720, 'res:720,vcodec:h264,acodec:aac'],
+]);

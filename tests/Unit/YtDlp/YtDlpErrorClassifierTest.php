@@ -118,3 +118,11 @@ it('renvoie le code de repli pour une erreur inconnue', function (string $stderr
     'inconnue' => 'ERROR: quelque chose d’inattendu',
     'avertissement seul ignoré si erreur présente' => "WARNING: Confirm you are on the latest version\nERROR: boom",
 ]);
+
+it('reconnaît une mémoire épuisée, même hors des lignes ERROR (sortie réelle de FFmpeg/x264)', function (string $output) {
+    expect((new YtDlpErrorClassifier)->classify($output, ErrorCode::DownloadFailed))->toBe(ErrorCode::OutOfMemory);
+})->with([
+    'x264' => ["x264 [error]: malloc of size 26453440 failed\nERROR: ffmpeg exited with code 3752568763\n"],
+    'ffmpeg' => ["[vost#0:0/libx264] Cannot allocate memory\nERROR: Postprocessing: Conversion failed!"],
+    'python' => ["Traceback (most recent call last):\nMemoryError\n"],
+]);

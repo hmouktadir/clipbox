@@ -99,7 +99,7 @@ final class YtDlpCommandBuilder
      */
     private function formatOptions(DownloadSpec $spec): array
     {
-        $height = $spec->quality?->maxHeight();
+        $height = $spec->maxHeight();
 
         return match ($spec->format) {
             OutputFormat::Mp4 => [

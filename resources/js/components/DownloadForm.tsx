@@ -6,6 +6,9 @@ import { ClipRange } from './ClipRange';
 import { OptionGroup } from './OptionGroup';
 import { buttonPrimary } from './ui';
 
+/** Hauteur maximale d'un extrait vidéo (réencodé) : voir VideoQuality::forClip. */
+const CLIP_MAX_HEIGHT = 1080;
+
 interface DownloadFormProps {
     video: VideoMetadata;
 }
@@ -31,6 +34,8 @@ export function DownloadForm({ video }: DownloadFormProps) {
     const apiError = create.error instanceof ApiError ? create.error : null;
     const showQuality = format === 'mp4' && video.qualities.length > 0;
     const canClip = duration !== null && duration >= 2;
+    // Même règle que VideoQuality::forClip côté serveur : un extrait vidéo est plafonné à 1080p.
+    const clipCapped = clipEnabled && showQuality && quality === 'best' && (video.max_height ?? 0) > CLIP_MAX_HEIGHT;
 
     // Le message général n'est masqué que si chaque erreur s'affiche déjà sous son champ.
     const visibleFields = ['format', ...(showQuality ? ['quality'] : []), ...(clipEnabled && canClip ? ['clip_start', 'clip_end'] : [])];
@@ -136,6 +141,12 @@ export function DownloadForm({ video }: DownloadFormProps) {
                                 }}
                                 errors={{ start: firstError(apiError, 'clip_start'), end: firstError(apiError, 'clip_end') }}
                             />
+                            {clipCapped ? (
+                                <p className="mt-3 text-sm text-muted">
+                                    L’extrait sera en 1080p : pour couper à la seconde près, la vidéo est réencodée, ce qui
+                                    demande trop de mémoire au-delà.
+                                </p>
+                            ) : null}
                         </div>
                     ) : null}
                 </div>

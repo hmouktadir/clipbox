@@ -57,6 +57,12 @@ final class DownloadManager
 
         [$clipStart, $clipEnd] = $this->normalizeClip($clipStart, $clipEnd, $metadata);
 
+        // Un extrait vidéo est réencodé : on enregistre la qualité réellement obtenue
+        // (au plus 1080p, voir DownloadSpec) pour que la file l'affiche.
+        if ($quality !== null && ($clipStart !== null || $clipEnd !== null)) {
+            $quality = VideoQuality::forClip($quality);
+        }
+
         $download = Download::create([
             'video_id' => $metadata->videoId,
             'source_url' => $metadata->sourceUrl(),

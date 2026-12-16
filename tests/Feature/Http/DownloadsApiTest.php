@@ -68,6 +68,23 @@ it('enregistre un extrait valide', function () {
         ->assertJsonPath('data.clip_end', 90);
 });
 
+it('enregistre 1080p pour un extrait vidéo en « meilleure » qualité d’une vidéo 4K', function () {
+    $this->ytDlp->returning(['max_height' => 2160]);
+
+    createDownload(['quality' => 'best', 'clip_start' => '0:10', 'clip_end' => '1:30'])
+        ->assertStatus(202)
+        ->assertJsonPath('data.quality', '1080p');
+
+    // Sans extrait, « meilleure » reste la meilleure (pas de réencodage).
+    createDownload(['quality' => 'best'])->assertStatus(202)->assertJsonPath('data.quality', 'best');
+});
+
+it('garde la qualité choisie pour un extrait en 1080p ou moins', function () {
+    $this->ytDlp->returning(['max_height' => 2160]);
+
+    createDownload(['quality' => '720p', 'clip_start' => '0:10'])->assertStatus(202)->assertJsonPath('data.quality', '720p');
+});
+
 it('ne garde pas un extrait qui couvre toute la vidéo', function () {
     createDownload(['clip_start' => '0:00', 'clip_end' => '3:32'])
         ->assertStatus(202)
