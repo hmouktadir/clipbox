@@ -6,10 +6,12 @@ use App\Downloads\DownloadManager;
 use App\Enums\DownloadStatus;
 use App\Enums\ErrorCode;
 use App\Exceptions\ApiException;
+use App\Http\Requests\ListDownloadsRequest;
 use App\Http\Requests\StoreDownloadRequest;
 use App\Http\Resources\DownloadResource;
 use App\Models\Download;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -17,6 +19,21 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class DownloadController extends Controller
 {
     public function __construct(private readonly DownloadManager $manager) {}
+
+    public function index(ListDownloadsRequest $request): AnonymousResourceCollection
+    {
+        $direction = $request->oldestFirst() ? 'asc' : 'desc';
+        $statuses = $request->statuses();
+
+        $downloads = Download::query()
+            ->when($statuses !== null, fn ($query) => $query->whereIn('status', DownloadStatus::values($statuses ?? [])))
+            ->orderBy('created_at', $direction)
+            ->orderBy('id', $direction)
+            ->paginate($request->perPage())
+            ->withQueryString();
+
+        return DownloadResource::collection($downloads);
+    }
 
     public function store(StoreDownloadRequest $request): JsonResponse
     {

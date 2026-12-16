@@ -1,22 +1,20 @@
 import { NavLink, Outlet } from 'react-router';
 import { ThemeToggle } from './ThemeToggle';
 
-const links = [
-    { to: '/', label: 'Accueil', end: true },
-] as const;
+const links = [{ to: '/', label: 'Accueil', end: true }] as const;
 
 export function Layout() {
     return (
         <div className="min-h-screen">
             <a
                 href="#contenu"
-                className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-amber-500 focus:px-3 focus:py-2 focus:text-stone-950"
+                className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-ink"
             >
                 Aller au contenu
             </a>
-            <header className="border-b border-stone-200 dark:border-stone-800">
-                <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 sm:px-6">
-                    <span className="font-mono text-lg font-semibold tracking-tight">ClipBox</span>
+            <header className="border-b border-line">
+                <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-4 sm:px-6">
+                    <span className="font-display text-xl font-bold tracking-tight [font-stretch:87.5%]">ClipBox</span>
                     <nav aria-label="Navigation principale" className="flex-1">
                         <ul className="flex flex-wrap gap-1">
                             {links.map((link) => (
@@ -25,10 +23,10 @@ export function Layout() {
                                         to={link.to}
                                         end={link.end}
                                         className={({ isActive }) =>
-                                            `rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                                            `block border-b-2 px-1 py-1 text-sm font-medium transition-colors ${
                                                 isActive
-                                                    ? 'bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-900'
-                                                    : 'text-stone-700 hover:bg-stone-200 dark:text-stone-300 dark:hover:bg-stone-800'
+                                                    ? 'border-accent text-ink'
+                                                    : 'border-transparent text-muted hover:text-ink'
                                             }`
                                         }
                                     >
@@ -41,7 +39,7 @@ export function Layout() {
                     <ThemeToggle />
                 </div>
             </header>
-            <main id="contenu" className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+            <main id="contenu" className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
                 <Outlet />
             </main>
         </div>

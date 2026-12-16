@@ -1,9 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 import { THEME_STORAGE_KEY } from './lib/theme';
+import { mockApi, page } from './test/api';
 
 function renderAt(path: string) {
     return render(
@@ -14,10 +15,14 @@ function renderAt(path: string) {
 }
 
 describe('App', () => {
+    beforeEach(() => {
+        mockApi({ 'GET /downloads': () => page([]) });
+    });
+
     it('affiche la page d’accueil dans la mise en page', () => {
         renderAt('/');
 
-        expect(screen.getByRole('heading', { level: 1, name: 'Télécharger un clip' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 1, name: 'Télécharger une vidéo' })).toBeInTheDocument();
         expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Accueil' })).toHaveAttribute('aria-current', 'page');
         expect(screen.getByRole('link', { name: 'Aller au contenu' })).toHaveAttribute('href', '#contenu');

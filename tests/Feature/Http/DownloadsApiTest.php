@@ -153,6 +153,73 @@ it('exige l’en-tête X-Requested-With', function () {
     $this->postJson('/api/v1/downloads', ['url' => 'https://youtu.be/dQw4w9WgXcQ', 'format' => 'mp4'])->assertForbidden();
 });
 
+// --- Liste ------------------------------------------------------------------------
+
+it('liste les téléchargements du plus récent au plus ancien, paginés, sans chemin interne', function () {
+    $old = Download::factory()->completed()->create(['created_at' => now()->subHours(2)]);
+    $recent = Download::factory()->create(['created_at' => now()->subHour()]);
+
+    $response = $this->getJson('/api/v1/downloads', apiHeaders())
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $recent->id)
+        ->assertJsonPath('data.1.id', $old->id)
+        ->assertJsonPath('meta.total', 2)
+        ->assertJsonPath('meta.per_page', 20);
+
+    expect($response->json('data.0'))->not->toHaveKey('file_path');
+});
+
+it('filtre les téléchargements actifs, dans l’ordre d’arrivée', function () {
+    $first = Download::factory()->status(DownloadStatus::Downloading)->create(['created_at' => now()->subMinutes(5)]);
+    $second = Download::factory()->create(['created_at' => now()->subMinute()]);
+    Download::factory()->completed()->create();
+    Download::factory()->status(DownloadStatus::Failed)->create();
+
+    $this->getJson('/api/v1/downloads?status=active', apiHeaders())
+        ->assertOk()
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('data.0.id', $first->id)
+        ->assertJsonPath('data.1.id', $second->id);
+});
+
+it('filtre les téléchargements finis ou un statut précis', function () {
+    Download::factory()->create();
+    Download::factory()->status(DownloadStatus::Processing)->create();
+    $completed = Download::factory()->completed()->create();
+    $failed = Download::factory()->status(DownloadStatus::Failed)->create();
+    $cancelled = Download::factory()->status(DownloadStatus::Cancelled)->create();
+
+    $finished = $this->getJson('/api/v1/downloads?status=finished', apiHeaders())->assertOk()->json('data.*.id');
+    expect($finished)->toEqualCanonicalizing([$completed->id, $failed->id, $cancelled->id]);
+
+    $this->getJson('/api/v1/downloads?status=failed', apiHeaders())
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $failed->id);
+});
+
+it('limite le nombre par page et conserve les filtres dans les liens', function () {
+    Download::factory()->count(3)->completed()->create();
+
+    $this->getJson('/api/v1/downloads?status=finished&per_page=2&page=2', apiHeaders())
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('meta.current_page', 2)
+        ->assertJsonPath('meta.last_page', 2)
+        ->assertJsonPath('links.prev', fn (string $url) => str_contains($url, 'status=finished') && str_contains($url, 'per_page=2'));
+});
+
+it('valide les filtres de la liste', function (string $query, string $field, string $message) {
+    $this->getJson('/api/v1/downloads?'.$query, apiHeaders())
+        ->assertStatus(422)
+        ->assertJsonPath('error.code', 'VALIDATION_FAILED')
+        ->assertJsonPath("error.details.fields.$field.0", $message);
+})->with([
+    'statut inconnu' => ['status=perdu', 'status', 'Filtre de statut inconnu.'],
+    'trop par page' => ['per_page=51', 'per_page', 'Le nombre par page ne peut pas dépasser 50.'],
+    'page nulle' => ['page=0', 'page', 'Le numéro de page doit être au moins 1.'],
+]);
+
 // --- Consultation -----------------------------------------------------------------
 
 it('renvoie le détail et la progression d’un téléchargement', function () {

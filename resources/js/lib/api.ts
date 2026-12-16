@@ -100,3 +100,106 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
     return payload as T;
 }
+
+// --- Types de l'API ------------------------------------------------------------
+
+export type OutputFormat = 'mp4' | 'mp3' | 'm4a';
+export type VideoQuality = 'best' | '1080p' | '720p' | '480p';
+export type DownloadStatus = 'queued' | 'downloading' | 'processing' | 'completed' | 'failed' | 'cancelled';
+
+export interface Option<V extends string> {
+    value: V;
+    label: string;
+}
+
+export interface VideoMetadata {
+    video_id: string;
+    source_url: string;
+    title: string;
+    channel: string | null;
+    duration_seconds: number | null;
+    thumbnail_url: string;
+    max_height: number | null;
+    formats: Option<OutputFormat>[];
+    qualities: Option<VideoQuality>[];
+}
+
+export interface Download {
+    id: string;
+    video_id: string;
+    source_url: string;
+    title: string;
+    channel: string | null;
+    thumbnail_url: string | null;
+    duration_seconds: number | null;
+    format: OutputFormat;
+    format_label: string;
+    quality: VideoQuality | null;
+    clip_start: number | null;
+    clip_end: number | null;
+    status: DownloadStatus;
+    status_label: string;
+    /** Pourcentage 0-100 ; null = inconnu (barre indéterminée). */
+    progress: number | null;
+    /** Octets par seconde. */
+    speed: number | null;
+    eta_seconds: number | null;
+    file_name: string | null;
+    file_size: number | null;
+    error: { code: string; message: string } | null;
+    cancel_requested: boolean;
+    can_cancel: boolean;
+    can_retry: boolean;
+    can_delete: boolean;
+    download_url: string | null;
+    created_at: string;
+    started_at: string | null;
+    completed_at: string | null;
+    expires_at: string | null;
+}
+
+export interface Paginated<T> {
+    data: T[];
+    meta: { current_page: number; last_page: number; per_page: number; total: number };
+}
+
+export interface CreateDownloadInput {
+    url: string;
+    format: OutputFormat;
+    quality?: VideoQuality;
+    clip_start?: string;
+    clip_end?: string;
+}
+
+export type DownloadFilter = 'active' | 'finished' | DownloadStatus;
+
+// --- Appels ----------------------------------------------------------------------
+
+export async function analyzeVideo(url: string, signal?: AbortSignal): Promise<VideoMetadata> {
+    const options: RequestOptions = { method: 'POST', body: { url } };
+    if (signal) {
+        options.signal = signal;
+    }
+    return (await apiRequest<{ data: VideoMetadata }>('/videos/analyze', options)).data;
+}
+
+export function listDownloads(filter: DownloadFilter, perPage = 20): Promise<Paginated<Download>> {
+    const query = new URLSearchParams({ status: filter, per_page: String(perPage) });
+    return apiRequest<Paginated<Download>>(`/downloads?${query.toString()}`);
+}
+
+export async function createDownload(input: CreateDownloadInput): Promise<Download> {
+    return (await apiRequest<{ data: Download }>('/downloads', { method: 'POST', body: input })).data;
+}
+
+export async function cancelDownload(id: string): Promise<Download> {
+    return (await apiRequest<{ data: Download }>(`/downloads/${id}/cancel`, { method: 'POST' })).data;
+}
+
+export async function retryDownload(id: string): Promise<Download> {
+    return (await apiRequest<{ data: Download }>(`/downloads/${id}/retry`, { method: 'POST' })).data;
+}
+
+export function deleteDownload(id: string): Promise<void> {
+    return apiRequest<undefined>(`/downloads/${id}`, { method: 'DELETE' });
+}

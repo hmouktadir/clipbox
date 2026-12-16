@@ -6,17 +6,181 @@
 /* Le mode sombre suit la classe .dark posée sur <html> (voir app.blade.php). */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Palette ClipBox : gris-bleu froid, encre bleu nuit, accent cobalt.
+ * Les couleurs passent par des variables pour que chaque classe
+ * (bg-paper, text-ink, border-line…) s'adapte seule au thème.
+ * Contrastes vérifiés WCAG AA (texte courant et texte atténué).
+ */
+:root {
+    /* Les contrôles natifs (cases, curseurs, barres de défilement) suivent le thème choisi, pas celui du système. */
+    color-scheme: light;
+    --c-paper: #eef1f4;
+    --c-surface: #ffffff;
+    --c-ink: #16202a;
+    --c-muted: #56626e;
+    --c-line: #cbd3db;
+    --c-accent: #2741d9;
+    --c-accent-ink: #ffffff;
+    --c-accent-soft: #dde3ff;
+    --c-ok: #17784a;
+    --c-danger: #b42318;
+    --c-danger-soft: #fde7e4;
+}
+
+.dark {
+    color-scheme: dark;
+    --c-paper: #121a24;
+    --c-surface: #1a2431;
+    --c-ink: #e7ecf1;
+    --c-muted: #9da9b6;
+    --c-line: #2e3b4a;
+    --c-accent: #8da0ff;
+    --c-accent-ink: #121a24;
+    --c-accent-soft: #26325c;
+    --c-ok: #5bc88e;
+    --c-danger: #ff8a7a;
+    --c-danger-soft: #3b1f22;
+}
+
 @theme {
-    --font-sans: ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
-    --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    --color-paper: var(--c-paper);
+    --color-surface: var(--c-surface);
+    --color-ink: var(--c-ink);
+    --color-muted: var(--c-muted);
+    --color-line: var(--c-line);
+    --color-accent: var(--c-accent);
+    --color-accent-ink: var(--c-accent-ink);
+    --color-accent-soft: var(--c-accent-soft);
+    --color-ok: var(--c-ok);
+    --color-danger: var(--c-danger);
+    --color-danger-soft: var(--c-danger-soft);
+
+    /* Bahnschrift (livrée avec Windows) pour les titres et les chiffres, Segoe UI pour le texte. */
+    --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+    --font-display: Bahnschrift, 'DIN Alternate', 'Roboto Condensed', 'Segoe UI', system-ui, sans-serif;
+
+    /* Échelle typographique (rapport ~1,25). */
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
+    --text-base: 1rem;
+    --text-lg: 1.1875rem;
+    --text-xl: 1.5rem;
+    --text-2xl: 1.875rem;
+    --text-3xl: 2.375rem;
 }
 
 @layer base {
     html {
-        @apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100;
+        background-color: var(--c-paper);
+        color: var(--c-ink);
+        -webkit-font-smoothing: antialiased;
     }
 
     :focus-visible {
-        @apply outline-2 outline-offset-2 outline-amber-600 dark:outline-amber-400;
+        outline: 2px solid var(--c-accent);
+        outline-offset: 2px;
+    }
+
+    ::selection {
+        background-color: var(--c-accent-soft);
+    }
+}
+
+@layer components {
+    /* Chiffres alignés : temps, pourcentages, tailles. */
+    .figures {
+        font-family: var(--font-display);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /*
+     * Frise de l'extrait : deux curseurs natifs superposés (accessibles au
+     * clavier). Seules les poignées reçoivent le pointeur.
+     */
+    .clip-range {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        appearance: none;
+        background: transparent;
+        pointer-events: none;
+    }
+
+    .clip-range::-webkit-slider-runnable-track {
+        height: 100%;
+        background: transparent;
+    }
+
+    .clip-range::-moz-range-track {
+        height: 100%;
+        background: transparent;
+    }
+
+    .clip-range::-webkit-slider-thumb {
+        appearance: none;
+        pointer-events: auto;
+        width: 14px;
+        height: 100%;
+        border-radius: 3px;
+        background: var(--c-accent);
+        border: 2px solid var(--c-surface);
+        cursor: ew-resize;
+    }
+
+    .clip-range::-moz-range-thumb {
+        pointer-events: auto;
+        width: 10px;
+        height: calc(100% - 4px);
+        border-radius: 3px;
+        background: var(--c-accent);
+        border: 2px solid var(--c-surface);
+        cursor: ew-resize;
+    }
+
+    .clip-range:focus-visible {
+        outline: none;
+    }
+
+    .clip-range:focus-visible::-webkit-slider-thumb {
+        box-shadow: 0 0 0 3px var(--c-paper), 0 0 0 5px var(--c-accent);
+    }
+
+    .clip-range:focus-visible::-moz-range-thumb {
+        box-shadow: 0 0 0 3px var(--c-paper), 0 0 0 5px var(--c-accent);
+    }
+
+    /* Graduations de la frise et des barres de progression. */
+    .ticks {
+        background-image: repeating-linear-gradient(
+            to right,
+            color-mix(in srgb, var(--c-muted) 45%, transparent) 0 1px,
+            transparent 1px var(--tick-step, 10%)
+        );
+    }
+
+    /* Barre indéterminée (durée inconnue, traitement FFmpeg). */
+    .progress-indeterminate {
+        background-image: repeating-linear-gradient(
+            -45deg,
+            var(--c-accent) 0 8px,
+            color-mix(in srgb, var(--c-accent) 55%, transparent) 8px 16px
+        );
+        background-size: 22.6px 22.6px;
+        animation: progress-slide 0.9s linear infinite;
+    }
+
+    @keyframes progress-slide {
+        to {
+            background-position: 22.6px 0;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .progress-indeterminate {
+            animation: none;
+        }
     }
 }

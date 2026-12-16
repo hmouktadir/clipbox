@@ -20,6 +20,7 @@ Route::controller(DownloadController::class)
     ->prefix('downloads')
     ->name('downloads.')
     ->group(function () {
+        Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->middleware('throttle:downloads')->name('store');
         Route::get('/{download}', 'show')->name('show');
         Route::post('/{download}/cancel', 'cancel')->name('cancel');
