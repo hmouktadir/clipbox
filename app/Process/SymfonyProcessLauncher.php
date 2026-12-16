@@ -12,7 +12,7 @@ final class SymfonyProcessLauncher implements ProcessLauncher
 {
     public function start(array $command, string $workingDirectory): RunningProcess
     {
-        $process = new Process($command, $workingDirectory, null, null, null);
+        $process = new Process($command, $workingDirectory, ChildEnvironment::variables(), null, null);
         $process->start();
 
         return new SymfonyRunningProcess($process);

@@ -3,6 +3,7 @@
 namespace App\YtDlp;
 
 use App\Enums\ErrorCode;
+use App\Process\ChildEnvironment;
 use App\Youtube\VideoMetadata;
 use App\Youtube\YoutubeUrl;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
@@ -34,7 +35,9 @@ final class ProcessYtDlpClient implements YtDlpClient
         $context = ['video_id' => $url->videoId];
 
         try {
-            $result = Process::timeout((int) config('clipbox.limits.analyze_timeout_seconds'))->run($command);
+            $result = Process::env(ChildEnvironment::variables())
+                ->timeout((int) config('clipbox.limits.analyze_timeout_seconds'))
+                ->run($command);
         } catch (ProcessTimedOutException $e) {
             Log::warning('Analyse yt-dlp interrompue : délai dépassé.', $context);
 

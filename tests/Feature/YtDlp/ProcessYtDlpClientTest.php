@@ -61,7 +61,8 @@ it('lance yt-dlp avec la commande d’analyse et le timeout configuré', functio
             && $process->command[0] === $this->binary
             && in_array('--dump-single-json', $process->command, true)
             && array_slice($process->command, -2) === ['--', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ']
-            && $process->timeout === 45;
+            && $process->timeout === 45
+            && ($process->environment['TEMP'] ?? null) === getenv('TEMP');
     }, 1);
 });
 

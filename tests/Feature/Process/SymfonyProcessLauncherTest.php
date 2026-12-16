@@ -66,3 +66,30 @@ it('arrête un processus qui tourne, avec ses enfants', function () {
 
     expect($after)->toBe($before);
 });
+
+it('transmet TEMP et le profil Windows même quand $_SERVER ne les contient pas (requête web)', function () {
+    expect(getenv('TEMP'))->toBeString()->not->toBe('');
+
+    // Reproduit une requête web : $_SERVER ne contient que des clés du .env.
+    $server = $_SERVER;
+    $_SERVER = ['APP_ENV' => 'testing'];
+
+    try {
+        $process = (new SymfonyProcessLauncher)->start(
+            [PHP_BINARY, '-r', 'echo getenv("TEMP"), "|", getenv("SYSTEMROOT");'],
+            sys_get_temp_dir(),
+        );
+    } finally {
+        $_SERVER = $server;
+    }
+
+    $out = '';
+    waitFor(function () use ($process, &$out) {
+        $out .= $process->readOutput();
+
+        return ! $process->isRunning();
+    });
+    $out .= $process->readOutput();
+
+    expect($out)->toBe(getenv('TEMP').'|'.getenv('SYSTEMROOT'));
+});
