@@ -73,6 +73,18 @@ deno --version
 Si une commande est introuvable alors que l'outil est installé, ClipBox peut quand même s'en
 servir : indiquez son chemin complet dans le fichier `.env` (voir [Réglages](#réglages)).
 
+#### Conseillé : la version « dossier » de yt-dlp, plus rapide
+
+Le `yt-dlp.exe` habituel (celui de winget) est un fichier unique qui se décompresse à chaque
+lancement : environ 1,5 s perdue à chaque analyse et à chaque téléchargement. La version
+« dossier » démarre en 0,5 s environ.
+
+1. Téléchargez `yt-dlp_win.zip` depuis la
+   [page des versions de yt-dlp](https://github.com/yt-dlp/yt-dlp/releases/latest).
+2. Décompressez-le dans un dossier à lui, par exemple `C:\Outils\yt-dlp` : il contient
+   `yt-dlp.exe` et un dossier `_internal`, qui doivent rester ensemble.
+3. Dans `.env` : `YTDLP_PATH="C:\Outils\yt-dlp\yt-dlp.exe"`, puis relancez ClipBox.
+
 ## Installation
 
 ```powershell
@@ -102,19 +114,23 @@ terminal où la commande fonctionne).
 ## Lancer ClipBox
 
 ```powershell
-composer dev
+composer start
 ```
 
 Puis ouvrez <http://127.0.0.1:8000>.
 
-Cette commande lance quatre programmes dans le même terminal :
+Cette commande construit l'interface (quelques secondes), puis lance trois programmes dans le
+même terminal :
 
 | Nom | Rôle |
 |---|---|
 | `server` | Le site lui-même |
 | `worker` | Les téléchargements. **Sans lui, tout reste « En attente ».** |
 | `scheduler` | Les tâches régulières : nettoyage des anciens fichiers, détection des téléchargements bloqués |
-| `vite` | L'interface, rechargée automatiquement si vous modifiez le code |
+
+Pour modifier le code de ClipBox, utilisez plutôt `composer dev` : il ajoute `vite`, qui
+recharge l'interface à chaque modification. Les pages s'affichent alors moins vite (0,6 à 1,6 s
+au lieu de 0,2 à 0,4 s), car l'interface est servie en dizaines de petits fichiers.
 
 Au démarrage, ClipBox remet aussi en ordre ce qu'un arrêt brutal a pu laisser : les
 téléchargements interrompus passent en échec (vous pouvez les relancer) et les fichiers
@@ -149,7 +165,7 @@ fichiers.
 ## Réglages
 
 Tous les réglages sont dans `.env` ; chacun est expliqué dans `.env.example`. Après une
-modification, arrêtez puis relancez `composer dev`.
+modification, arrêtez ClipBox (`Ctrl+C`) puis relancez `composer start`.
 
 | Réglage | Par défaut | Signification |
 |---|---|---|
@@ -175,7 +191,7 @@ plus de 3 mois.
   winget upgrade yt-dlp.yt-dlp
   ```
 
-- Fichier `yt-dlp.exe` téléchargé à la main (ou copié ailleurs, par exemple celui indiqué dans
+- Version « dossier » ou fichier `yt-dlp.exe` téléchargé à la main (celui indiqué dans
   `YTDLP_PATH`) :
 
   ```powershell
@@ -190,15 +206,16 @@ Diagnostic.
 Commencez par la page **Diagnostic** : elle dit ce qui manque et comment le corriger.
 
 **Tout reste « En attente ».** Le worker ne tourne pas. L'accueil l'indique aussi. Lancez
-ClipBox avec `composer dev`, et non avec `php artisan serve` seul, qui ne démarre que le site.
+ClipBox avec `composer start` (ou `composer dev`), et non avec `php artisan serve` seul, qui ne
+démarre que le site.
 
 **La page reste noire ou vide.** Un fichier `public/hot` est resté après un arrêt brutal de
-Vite : la page attend une interface qui ne tourne plus. Supprimez `public/hot`, ou relancez
-`composer dev`. Si vous utilisez `php artisan serve` seul, construisez d'abord l'interface avec
-`npm run build`.
+Vite : la page attend une interface qui ne tourne plus. Lancez ClipBox avec `composer start`, qui
+supprime ce fichier, ou supprimez `public/hot` vous-même. Si vous utilisez `php artisan serve`
+seul, construisez d'abord l'interface avec `npm run build`.
 
 **« yt-dlp est introuvable » ou « FFmpeg est introuvable ».** Donnez le chemin complet dans
-`.env` (`YTDLP_PATH`, `FFMPEG_PATH`), puis relancez `composer dev`.
+`.env` (`YTDLP_PATH`, `FFMPEG_PATH`), puis relancez ClipBox.
 
 **« YouTube refuse temporairement la requête ».** YouTube limite les demandes trop nombreuses
 ou croit avoir affaire à un robot. Attendez une heure environ, puis
@@ -223,6 +240,10 @@ sont jamais affichés dans le navigateur.
 
 ## Limites connues
 
+- **Vitesse de téléchargement** : YouTube envoie chaque flux (image, son) à environ 3 à 5 Mo/s,
+  même avec une connexion plus rapide. Une vidéo de 3 min en 1080p (80 Mo) prend donc une
+  vingtaine de secondes. Un téléchargement lancé dans les 10 minutes qui suivent l'analyse
+  démarre plus vite : ClipBox réutilise les informations déjà récupérées.
 - **Un seul utilisateur, une seule machine.** ClipBox refuse toute connexion qui ne vient pas
   du PC lui-même. Ce n'est pas un service à mettre en ligne.
 - **`php artisan serve` traite une requête à la fois.** Pendant l'enregistrement d'un gros
@@ -255,7 +276,8 @@ sont jamais affichés dans le navigateur.
 
 | Action | Commande |
 |---|---|
-| Tout lancer | `composer dev` |
+| Lancer pour l'usage quotidien (interface construite) | `composer start` |
+| Tout lancer, avec rechargement de l'interface (Vite) | `composer dev` |
 | Tests PHP (Pest) | `composer test` |
 | Style PHP (Pint) | `vendor/bin/pint` (vérification seule : `composer lint`) |
 | Tests de l'interface (Vitest) | `npm test` |
