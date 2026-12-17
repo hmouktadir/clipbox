@@ -138,8 +138,10 @@ final class YtDlpCommandBuilder
 
         return [
             '--download-sections', $section,
-            // Coupe précise (réencodage autour des points de coupe) ; inutile pour l'audio seul.
-            ...($spec->format->isAudio() ? [] : ['--force-keyframes-at-cuts']),
+            // Coupe à la seconde près (réencodage autour des points de coupe), y compris pour
+            // l'audio : sans elle, un extrait audio commence au point de découpe le plus proche
+            // du fichier source (vérifié : 0:30-1:00 donnait 40 s au lieu de 30).
+            '--force-keyframes-at-cuts',
         ];
     }
 

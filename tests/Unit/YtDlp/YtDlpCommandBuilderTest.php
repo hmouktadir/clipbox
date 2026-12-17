@@ -125,13 +125,13 @@ it('découpe un extrait avec des coupes précises en vidéo', function (?int $st
     'fin seule' => [null, 30, '*0-30'],
 ]);
 
-it('n’ajoute rien pour une vidéo entière et pas de recadrage des images en audio', function () {
+it('n’ajoute rien pour une vidéo entière et coupe aussi l’audio à la seconde près', function () {
     $full = downloadCommand(new DownloadSpec(YoutubeUrl::fromVideoId('dQw4w9WgXcQ'), OutputFormat::Mp4));
     $audioClip = downloadCommand(new DownloadSpec(YoutubeUrl::fromVideoId('dQw4w9WgXcQ'), OutputFormat::Mp3, null, 5, 10));
 
     expect($full)->not->toContain('--download-sections')
         ->and($audioClip)->toContain('--download-sections')
-        ->and($audioClip)->not->toContain('--force-keyframes-at-cuts');
+        ->and($audioClip)->toContain('--force-keyframes-at-cuts');
 });
 
 it('omet --ffmpeg-location si aucun chemin n’est donné', function () {
