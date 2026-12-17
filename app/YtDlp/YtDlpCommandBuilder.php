@@ -63,9 +63,13 @@ final class YtDlpCommandBuilder
      * « media.<ext> ». La progression et le chemin final sont émis en JSON
      * (voir ProgressParser).
      *
+     * Avec $infoJsonPath (réponse de l'analyse, écrite par ClipBox dans le
+     * dossier de travail), yt-dlp part de ces informations au lieu de
+     * réinterroger YouTube ; sinon, de l'URL canonique après « -- ».
+     *
      * @return list<string>
      */
-    public function download(string $binary, ?string $ffmpeg, DownloadSpec $spec, string $workDir, int $maxFilesizeMb): array
+    public function download(string $binary, ?string $ffmpeg, DownloadSpec $spec, string $workDir, int $maxFilesizeMb, ?string $infoJsonPath = null): array
     {
         return [
             $binary,
@@ -85,8 +89,7 @@ final class YtDlpCommandBuilder
             '--print', ProgressParser::FILE_TEMPLATE,
             ...$this->formatOptions($spec),
             ...$this->clipOptions($spec),
-            '--',
-            $spec->url->canonical(),
+            ...($infoJsonPath === null ? ['--', $spec->url->canonical()] : ['--load-info-json', $infoJsonPath]),
         ];
     }
 

@@ -27,6 +27,7 @@ final class ProcessYtDlpClient implements YtDlpClient
         private readonly BinaryLocator $binaries,
         private readonly YtDlpCommandBuilder $builder,
         private readonly YtDlpErrorClassifier $classifier,
+        private readonly InfoJsonCache $infoJson,
     ) {}
 
     public function fetchMetadata(YoutubeUrl $url): VideoMetadata
@@ -70,6 +71,11 @@ final class ProcessYtDlpClient implements YtDlpClient
             Log::warning('Réponse yt-dlp inexploitable.', $context + ['reason' => $e->getMessage()]);
 
             throw new YtDlpException(ErrorCode::AnalysisFailed, $e);
+        }
+
+        // Réutilisée par le téléchargement (sauf un direct, qui change d'état rapidement).
+        if (! $metadata->isLive) {
+            $this->infoJson->put($url->videoId, $result->output());
         }
 
         return $metadata;

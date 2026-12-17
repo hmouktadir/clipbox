@@ -10,6 +10,7 @@ use App\Jobs\ProcessDownload;
 use App\Models\Download;
 use App\Process\ProcessLauncher;
 use App\System\Heartbeats;
+use App\YtDlp\InfoJsonCache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\FakeProcessLauncher;
@@ -303,4 +304,61 @@ it('signale que le worker est vivant pendant un téléchargement', function () {
     runDownload($this->download);
 
     expect(app(Heartbeats::class)->isAlive(Heartbeats::WORKER))->toBeTrue();
+});
+
+function analysisJson(string $videoId): string
+{
+    return json_encode(['id' => $videoId, 'title' => 'Mon clip', 'formats' => []], JSON_THROW_ON_ERROR);
+}
+
+describe('réutilisation de l’analyse', function () {
+    it('donne à yt-dlp l’analyse gardée en cache au lieu de l’URL', function () {
+        $json = analysisJson($this->download->video_id);
+        app(InfoJsonCache::class)->put($this->download->video_id, $json);
+        $written = null;
+
+        $launcher = fakeYtDlp(function (string $cwd) use (&$written) {
+            return [
+                ['do' => function () use ($cwd, &$written) {
+                    $written = file_get_contents($cwd.DIRECTORY_SEPARATOR.'info.json');
+                }],
+                producedFile($cwd),
+            ];
+        });
+
+        $fresh = runDownload($this->download);
+        $command = $launcher->started[0]['command'];
+
+        expect($fresh->status)->toBe(DownloadStatus::Completed)
+            ->and(array_slice($command, -2))->toBe(['--load-info-json', $launcher->started[0]['cwd'].DIRECTORY_SEPARATOR.'info.json'])
+            ->and($command)->not->toContain('--')
+            ->and($written)->toBe($json);
+    });
+
+    it('repart de l’URL sans analyse gardée, ou si elle concerne une autre vidéo', function (?string $cached) {
+        if ($cached !== null) {
+            app(InfoJsonCache::class)->put($this->download->video_id, $cached);
+        }
+        $launcher = fakeYtDlp(fn (string $cwd) => [producedFile($cwd)]);
+
+        runDownload($this->download);
+
+        expect(array_slice($launcher->started[0]['command'], -2))
+            ->toBe(['--', 'https://www.youtube.com/watch?v='.$this->download->video_id]);
+    })->with([
+        'rien en cache' => [null],
+        'autre vidéo' => [json_encode(['id' => 'autreVideo1', 'formats' => []])],
+        'pas du JSON' => ['{ coupé'],
+    ]);
+
+    it('oublie l’analyse gardée après un échec, pour que la relance réinterroge YouTube', function () {
+        $cache = app(InfoJsonCache::class);
+        $cache->put($this->download->video_id, analysisJson($this->download->video_id));
+        fakeYtDlp(fn () => [['err' => "ERROR: unable to download video data: HTTP Error 403: Forbidden\n"]], exitCode: 1);
+
+        $fresh = runDownload($this->download);
+
+        expect($fresh->status)->toBe(DownloadStatus::Failed)
+            ->and($cache->get($this->download->video_id))->toBeNull();
+    });
 });

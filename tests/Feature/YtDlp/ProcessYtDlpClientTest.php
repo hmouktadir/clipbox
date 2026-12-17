@@ -2,6 +2,7 @@
 
 use App\Enums\ErrorCode;
 use App\Youtube\YoutubeUrl;
+use App\YtDlp\InfoJsonCache;
 use App\YtDlp\ProcessYtDlpClient;
 use App\YtDlp\YtDlpException;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
@@ -127,4 +128,18 @@ it('renvoie YTDLP_MISSING sans lancer de processus si l’exécutable est introu
     'chemin absent' => 'C:\\nexiste\\pas\\yt-dlp.exe',
     'nom absent du PATH' => 'yt-dlp-introuvable-clipbox',
     'vide' => '',
+]);
+
+it('garde la réponse brute pour le téléchargement, sauf pour un direct', function (bool $live, bool $kept) {
+    $json = json_encode(array_merge(json_decode(fixtureJson(), true), ['is_live' => $live]));
+    Process::fake(['*' => Process::result(output: $json)]);
+
+    processClient()->fetchMetadata($this->url);
+
+    $stored = app(InfoJsonCache::class)->get('dQw4w9WgXcQ');
+
+    expect($stored === null ? null : rtrim($stored))->toBe($kept ? $json : null);
+})->with([
+    'vidéo' => [false, true],
+    'direct' => [true, false],
 ]);

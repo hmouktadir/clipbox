@@ -14,6 +14,7 @@ use App\Process\ProcessLauncher;
 use App\Process\RunningProcess;
 use App\System\Heartbeats;
 use App\YtDlp\BinaryLocator;
+use App\YtDlp\InfoJsonCache;
 use App\YtDlp\YtDlpCommandBuilder;
 use App\YtDlp\YtDlpErrorClassifier;
 use App\YtDlp\YtDlpException;
@@ -56,6 +57,7 @@ final class DownloadRunner
         private readonly DownloadWorkspace $workspace,
         private readonly DiskSpace $disk,
         private readonly Heartbeats $heartbeats,
+        private readonly InfoJsonCache $infoJson,
     ) {
         $this->tracker = new ProgressTracker;
     }
@@ -71,6 +73,7 @@ final class DownloadRunner
         }
 
         $context = ['download_id' => $download->id, 'video_id' => $download->video_id];
+        $infoJsonPath = null;
 
         try {
             $this->disk->ensureAvailable();
@@ -87,12 +90,16 @@ final class DownloadRunner
             Log::info('Téléchargement démarré.', $context);
 
             $workDir = $this->workspace->create($download->id);
+            $infoJsonPath = $this->reusableAnalysis($download, $workDir);
+            Log::info($infoJsonPath === null ? 'Analyse refaite par yt-dlp.' : 'Analyse réutilisée.', $context);
+
             $command = $this->builder->download(
                 $binary,
                 $ffmpeg,
                 DownloadSpec::fromModel($download),
                 $workDir,
                 (int) config('clipbox.limits.max_filesize_mb'),
+                $infoJsonPath,
             );
 
             $outcome = $this->supervise($download, $command, $workDir);
@@ -110,7 +117,29 @@ final class DownloadRunner
         } finally {
             $this->process?->stop();
             $this->workspace->delete($download->id);
+
+            // Informations peut-être périmées : une relance réinterrogera YouTube.
+            if ($infoJsonPath !== null && $download->fresh()?->status === DownloadStatus::Failed) {
+                $this->infoJson->forget($download->video_id);
+            }
         }
+    }
+
+    /**
+     * Réponse de l'analyse encore en cache : écrite dans le dossier de travail
+     * pour que yt-dlp n'ait pas à réinterroger YouTube. Null s'il n'y en a pas.
+     */
+    private function reusableAnalysis(Download $download, string $workDir): ?string
+    {
+        $json = $this->infoJson->get($download->video_id);
+        if ($json === null) {
+            return null;
+        }
+
+        $path = $workDir.DIRECTORY_SEPARATOR.'info.json';
+        File::put($path, $json);
+
+        return $path;
     }
 
     /**

@@ -148,3 +148,18 @@ it('plafonne un extrait vidéo à 1080p (réencodage), y compris pour une relanc
     '1080p' => [VideoQuality::P1080, 'res:1080,vcodec:h264,acodec:aac'],
     '720p' => [VideoQuality::P720, 'res:720,vcodec:h264,acodec:aac'],
 ]);
+
+it('part de l’analyse gardée au lieu de l’URL quand elle est fournie', function () {
+    $command = (new YtDlpCommandBuilder)->download(
+        'yt-dlp',
+        null,
+        new DownloadSpec(YoutubeUrl::fromVideoId('dQw4w9WgXcQ'), OutputFormat::Mp3),
+        'C:\\tmp\\01jf',
+        4096,
+        'C:\\tmp\\01jf\\info.json',
+    );
+
+    expect(array_slice($command, -2))->toBe(['--load-info-json', 'C:\\tmp\\01jf\\info.json'])
+        ->and($command)->not->toContain('--')
+        ->and($command)->not->toContain('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+});
