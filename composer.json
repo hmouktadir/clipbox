@@ -45,6 +45,13 @@
             "npm install",
             "npm run build"
         ],
+        "start": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php -r \"@unlink('public/hot');\"",
+            "npx vite build",
+            "@php artisan clipbox:recover --ansi",
+            "npx concurrently -c \"#93c5fd,#c4b5fd,#fdba74\" \"php artisan serve --host=127.0.0.1 --port=8000\" \"php artisan queue:work --queue=downloads,default --tries=1 --timeout=0 --sleep=1\" \"php artisan schedule:work\" --names=server,worker,scheduler --kill-others"
+        ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "@php artisan clipbox:recover --ansi",
