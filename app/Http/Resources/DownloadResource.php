@@ -21,6 +21,7 @@ class DownloadResource extends JsonResource
     {
         $download = $this->resource;
         $status = $download->status;
+        $fileAvailable = $status === DownloadStatus::Completed && $download->file_path !== null;
 
         return [
             'id' => $download->id,
@@ -50,9 +51,9 @@ class DownloadResource extends JsonResource
             'can_cancel' => $status->isActive(),
             'can_retry' => $status->isRetryable(),
             'can_delete' => ! $status->isRunning(),
-            'download_url' => $status === DownloadStatus::Completed
-                ? route('downloads.file', $download, absolute: false)
-                : null,
+            // Terminé mais sans fichier : supprimé par le nettoyage automatique.
+            'file_available' => $fileAvailable,
+            'download_url' => $fileAvailable ? route('downloads.file', $download, absolute: false) : null,
             'created_at' => $download->created_at->toIso8601String(),
             'started_at' => $download->started_at?->toIso8601String(),
             'completed_at' => $download->completed_at?->toIso8601String(),

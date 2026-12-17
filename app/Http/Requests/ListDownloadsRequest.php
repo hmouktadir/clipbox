@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
  * Filtres de la liste des téléchargements.
  *
  * status : « active » (en file ou en cours), « finished » (terminés, en échec
- * ou annulés) ou un statut précis.
+ * ou annulés) ou un statut précis. q : recherche dans le titre, la chaîne ou l’identifiant.
  */
 class ListDownloadsRequest extends FormRequest
 {
@@ -21,6 +21,8 @@ class ListDownloadsRequest extends FormRequest
     public const MAX_PER_PAGE = 50;
 
     public const DEFAULT_PER_PAGE = 20;
+
+    public const MAX_SEARCH_LENGTH = 100;
 
     public function authorize(): bool
     {
@@ -36,6 +38,7 @@ class ListDownloadsRequest extends FormRequest
             'status' => ['nullable', 'string', Rule::in([self::ACTIVE, self::FINISHED, ...DownloadStatus::values(DownloadStatus::cases())])],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
             'page' => ['nullable', 'integer', 'min:1'],
+            'q' => ['nullable', 'string', 'max:'.self::MAX_SEARCH_LENGTH],
         ];
     }
 
@@ -52,6 +55,8 @@ class ListDownloadsRequest extends FormRequest
             'per_page.max' => 'Le nombre par page ne peut pas dépasser '.self::MAX_PER_PAGE.'.',
             'page.integer' => 'Le numéro de page doit être un entier.',
             'page.min' => 'Le numéro de page doit être au moins 1.',
+            'q.string' => 'La recherche doit être un texte.',
+            'q.max' => 'La recherche ne peut pas dépasser '.self::MAX_SEARCH_LENGTH.' caractères.',
         ];
     }
 
@@ -78,6 +83,17 @@ class ListDownloadsRequest extends FormRequest
     public function oldestFirst(): bool
     {
         return $this->validated('status') === self::ACTIVE;
+    }
+
+    /**
+     * Texte recherché (titre, chaîne ou identifiant de la vidéo) ; null = aucun.
+     */
+    public function search(): ?string
+    {
+        $value = $this->validated('q');
+        $value = is_string($value) ? trim($value) : '';
+
+        return $value === '' ? null : $value;
     }
 
     public function perPage(): int

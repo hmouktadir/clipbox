@@ -25,6 +25,8 @@ describe('App', () => {
         expect(screen.getByRole('heading', { level: 1, name: 'Télécharger une vidéo' })).toBeInTheDocument();
         expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Accueil' })).toHaveAttribute('aria-current', 'page');
+        expect(screen.getByRole('link', { name: 'Historique' })).toHaveAttribute('href', '/historique');
+        expect(screen.getByRole('link', { name: 'Diagnostic' })).toHaveAttribute('href', '/diagnostic');
         expect(screen.getByRole('link', { name: 'Aller au contenu' })).toHaveAttribute('href', '#contenu');
     });
 

@@ -226,6 +226,33 @@ it('limite le nombre par page et conserve les filtres dans les liens', function 
         ->assertJsonPath('links.prev', fn (string $url) => str_contains($url, 'status=finished') && str_contains($url, 'per_page=2'));
 });
 
+it('recherche dans le titre, la chaîne et l’identifiant de la vidéo', function () {
+    $concert = Download::factory()->completed()->create(['title' => 'Concert en plein air', 'channel' => 'Radio Alger', 'video_id' => 'aaaaaaaaaaa']);
+    $zoo = Download::factory()->completed()->create(['title' => 'Me at the zoo', 'channel' => 'jawed', 'video_id' => 'jNQXAC9IVRw']);
+    $other = Download::factory()->status(DownloadStatus::Failed)->create(['title' => 'Autre concert', 'channel' => 'X', 'video_id' => 'bbbbbbbbbbb']);
+
+    $ids = fn (string $query) => $this->getJson('/api/v1/downloads?'.$query, apiHeaders())->assertOk()->json('data.*.id');
+
+    expect($ids('q=CONCERT'))->toEqualCanonicalizing([$concert->id, $other->id])
+        ->and($ids('q=radio'))->toBe([$concert->id])
+        ->and($ids('q=jNQXAC9IVRw'))->toBe([$zoo->id])
+        ->and($ids('q=concert&status=failed'))->toBe([$other->id])
+        ->and($ids('q=%20%20'))->toHaveCount(3)
+        ->and($ids('q=introuvable'))->toBe([]);
+});
+
+it('cherche les caractères spéciaux de LIKE tels quels', function () {
+    $percent = Download::factory()->completed()->create(['title' => 'Remise 100% garantie']);
+    $underscore = Download::factory()->completed()->create(['title' => 'fichier_final']);
+    Download::factory()->completed()->create(['title' => 'Remise 100 euros']);
+    Download::factory()->completed()->create(['title' => 'fichierXfinal']);
+
+    $ids = fn (string $q) => $this->getJson('/api/v1/downloads?q='.rawurlencode($q), apiHeaders())->assertOk()->json('data.*.id');
+
+    expect($ids('100%'))->toBe([$percent->id])
+        ->and($ids('r_f'))->toBe([$underscore->id]);
+});
+
 it('valide les filtres de la liste', function (string $query, string $field, string $message) {
     $this->getJson('/api/v1/downloads?'.$query, apiHeaders())
         ->assertStatus(422)
@@ -235,6 +262,7 @@ it('valide les filtres de la liste', function (string $query, string $field, str
     'statut inconnu' => ['status=perdu', 'status', 'Filtre de statut inconnu.'],
     'trop par page' => ['per_page=51', 'per_page', 'Le nombre par page ne peut pas dépasser 50.'],
     'page nulle' => ['page=0', 'page', 'Le numéro de page doit être au moins 1.'],
+    'recherche trop longue' => ['q='.str_repeat('a', 101), 'q', 'La recherche ne peut pas dépasser 100 caractères.'],
 ]);
 
 // --- Consultation -----------------------------------------------------------------

@@ -196,4 +196,22 @@ class Download extends Model
     {
         $query->whereIn('status', array_map(fn (DownloadStatus $s) => $s->value, DownloadStatus::active()));
     }
+
+    /**
+     * Recherche dans le titre, la chaîne et l'identifiant de la vidéo. Les
+     * caractères spéciaux de LIKE (% _ \) sont cherchés tels quels.
+     *
+     * @param  Builder<Download>  $query
+     */
+    #[Scope]
+    protected function search(Builder $query, string $term): void
+    {
+        $pattern = '%'.addcslashes($term, '%_\\').'%';
+
+        $query->where(function (Builder $q) use ($pattern): void {
+            foreach (['title', 'channel', 'video_id'] as $column) {
+                $q->orWhereRaw($column.' LIKE ? ESCAPE '."'\\'", [$pattern]);
+            }
+        });
+    }
 }

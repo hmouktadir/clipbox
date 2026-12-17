@@ -12,6 +12,7 @@ use App\Exceptions\InvalidStatusTransition;
 use App\Models\Download;
 use App\Process\ProcessLauncher;
 use App\Process\RunningProcess;
+use App\System\Heartbeats;
 use App\YtDlp\BinaryLocator;
 use App\YtDlp\YtDlpCommandBuilder;
 use App\YtDlp\YtDlpErrorClassifier;
@@ -54,6 +55,7 @@ final class DownloadRunner
         private readonly ProgressParser $parser,
         private readonly DownloadWorkspace $workspace,
         private readonly DiskSpace $disk,
+        private readonly Heartbeats $heartbeats,
     ) {
         $this->tracker = new ProgressTracker;
     }
@@ -164,6 +166,9 @@ final class DownloadRunner
                 Download::query()->whereKey($download->id)->touch();
                 $lastHeartbeat = $now;
             }
+
+            // Pendant un téléchargement, la boucle de la file ne tourne pas : le signal vient d'ici.
+            $this->heartbeats->beat(Heartbeats::WORKER);
 
             if ($poll > 0) {
                 usleep((int) ($poll * 1_000_000));

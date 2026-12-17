@@ -151,6 +151,8 @@ export interface Download {
     can_cancel: boolean;
     can_retry: boolean;
     can_delete: boolean;
+    /** Terminé et fichier encore sur le disque (false après le nettoyage automatique). */
+    file_available: boolean;
     download_url: string | null;
     created_at: string;
     started_at: string | null;
@@ -183,8 +185,26 @@ export async function analyzeVideo(url: string, signal?: AbortSignal): Promise<V
     return (await apiRequest<{ data: VideoMetadata }>('/videos/analyze', options)).data;
 }
 
-export function listDownloads(filter: DownloadFilter, perPage = 20): Promise<Paginated<Download>> {
-    const query = new URLSearchParams({ status: filter, per_page: String(perPage) });
+export interface ListDownloadsParams {
+    /** Absent = tous les statuts. */
+    status?: DownloadFilter | undefined;
+    /** Recherche dans le titre, la chaîne ou l'identifiant. */
+    q?: string | undefined;
+    page?: number | undefined;
+    perPage?: number | undefined;
+}
+
+export function listDownloads({ status, q, page, perPage = 20 }: ListDownloadsParams): Promise<Paginated<Download>> {
+    const query = new URLSearchParams({ per_page: String(perPage) });
+    if (status) {
+        query.set('status', status);
+    }
+    if (q !== undefined && q.trim() !== '') {
+        query.set('q', q.trim());
+    }
+    if (page !== undefined && page > 1) {
+        query.set('page', String(page));
+    }
     return apiRequest<Paginated<Download>>(`/downloads?${query.toString()}`);
 }
 
@@ -202,4 +222,39 @@ export async function retryDownload(id: string): Promise<Download> {
 
 export function deleteDownload(id: string): Promise<void> {
     return apiRequest<undefined>(`/downloads/${id}`, { method: 'DELETE' });
+}
+
+// --- Système ---------------------------------------------------------------------
+
+export interface ServiceState {
+    alive: boolean;
+    last_seen_at: string | null;
+}
+
+export interface SystemStatus {
+    worker: ServiceState;
+    scheduler: ServiceState;
+}
+
+export interface BinaryState {
+    found: boolean;
+    version: string | null;
+}
+
+export interface SystemHealth extends SystemStatus {
+    yt_dlp: BinaryState;
+    ffmpeg: BinaryState;
+    js_runtime: BinaryState & { name: string };
+    disk: { free_bytes: number | null; min_free_bytes: number };
+    cleanup: { enabled: boolean; retention_days: number };
+    downloads: { queued: number; running: number };
+    php_version: string;
+}
+
+export async function getSystemStatus(): Promise<SystemStatus> {
+    return (await apiRequest<{ data: SystemStatus }>('/system/status')).data;
+}
+
+export async function getSystemHealth(): Promise<SystemHealth> {
+    return (await apiRequest<{ data: SystemHealth }>('/system/health')).data;
 }

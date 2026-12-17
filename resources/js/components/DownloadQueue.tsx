@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import type { Download } from '../lib/api';
 import { useActiveDownloads, useRecentDownloads } from '../lib/downloads';
 import { DownloadItem } from './DownloadItem';
+import { WorkerWarning } from './WorkerWarning';
 import { buttonSecondary } from './ui';
 
 /**
@@ -18,6 +20,8 @@ export function DownloadQueue() {
             <p className="sr-only" aria-live="polite">
                 {announcement}
             </p>
+
+            <WorkerWarning waiting={(active.data?.length ?? 0) > 0} />
 
             <section aria-labelledby="titre-en-cours">
                 <h2 id="titre-en-cours" className="font-display text-lg font-semibold">
@@ -37,6 +41,11 @@ export function DownloadQueue() {
                     Derniers téléchargements
                 </h2>
                 <QueryState query={recent} empty="Les téléchargements terminés apparaîtront ici." />
+                {recent.data && recent.data.length > 0 ? (
+                    <Link to="/historique" className="mt-3 inline-block text-sm font-medium text-accent underline underline-offset-2">
+                        Voir tout l’historique
+                    </Link>
+                ) : null}
             </section>
         </div>
     );

@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
 import { ApiError } from './lib/api';
+import { DiagnosticPage } from './pages/DiagnosticPage';
+import { HistoryPage } from './pages/HistoryPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
@@ -28,6 +30,8 @@ export function App() {
             <Routes>
                 <Route element={<Layout />}>
                     <Route index element={<HomePage />} />
+                    <Route path="historique" element={<HistoryPage />} />
+                    <Route path="diagnostic" element={<DiagnosticPage />} />
                     <Route path="*" element={<NotFoundPage />} />
                 </Route>
             </Routes>

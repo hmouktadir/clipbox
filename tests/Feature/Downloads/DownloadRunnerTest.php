@@ -9,6 +9,7 @@ use App\Enums\OutputFormat;
 use App\Jobs\ProcessDownload;
 use App\Models\Download;
 use App\Process\ProcessLauncher;
+use App\System\Heartbeats;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\FakeProcessLauncher;
@@ -294,4 +295,12 @@ it('marque le téléchargement interrompu si le job échoue hors du runner', fun
     (new ProcessDownload($this->download))->failed(new RuntimeException('worker arrêté'));
 
     expect($this->download->fresh()->error_code)->toBe(ErrorCode::Interrupted);
+});
+
+it('signale que le worker est vivant pendant un téléchargement', function () {
+    fakeYtDlp(fn (string $cwd) => [producedFile($cwd)]);
+
+    runDownload($this->download);
+
+    expect(app(Heartbeats::class)->isAlive(Heartbeats::WORKER))->toBeTrue();
 });

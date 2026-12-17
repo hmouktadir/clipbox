@@ -29,7 +29,19 @@ function toUrl(input: RequestInfo | URL): URL {
     return new URL(raw, 'http://127.0.0.1:8000');
 }
 
-export function mockApi(handlers: Record<string, Handler>) {
+/** Réponses par défaut, remplaçables par le test : worker et planificateur actifs. */
+export function systemStatus(workerAlive = true): Response {
+    const seen = new Date().toISOString();
+    return json({
+        data: {
+            worker: { alive: workerAlive, last_seen_at: workerAlive ? seen : null },
+            scheduler: { alive: true, last_seen_at: seen },
+        },
+    });
+}
+
+export function mockApi(overrides: Record<string, Handler>) {
+    const handlers: Record<string, Handler> = { 'GET /system/status': () => systemStatus(), ...overrides };
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = toUrl(input);
         const method = init?.method ?? 'GET';
@@ -114,6 +126,7 @@ export function makeDownload(overrides: Partial<Download> = {}): Download {
         can_cancel: true,
         can_retry: false,
         can_delete: true,
+        file_available: false,
         download_url: null,
         created_at: '2026-12-16T10:00:00+00:00',
         started_at: null,

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Download } from '../lib/api';
 import { POLL_INTERVAL_MS } from '../lib/downloads';
-import { apiError, callsTo, json, makeDownload, mockApi, page, renderWithClient } from '../test/api';
+import { apiError, callsTo, json, makeDownload, mockApi, page, renderWithClient, systemStatus } from '../test/api';
 import { DownloadQueue } from './DownloadQueue';
 
 /** Faux serveur dont les listes changent au fil du test. */
@@ -80,6 +80,7 @@ describe('File des téléchargements', () => {
                         file_size: 13_002_342,
                         can_cancel: false,
                         download_url: '/api/v1/downloads/01JF0000000000000000000003/file',
+                        file_available: true,
                     }),
                     makeDownload({
                         id: '01JF0000000000000000000004',
@@ -212,5 +213,56 @@ describe('Rafraîchissement de la file', () => {
         const settled = activeCalls();
         await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 5));
         expect(activeCalls()).toBe(settled);
+    });
+});
+
+describe('Avertissement du worker', () => {
+    it('prévient quand le worker ne tourne pas', async () => {
+        mockApi({ 'GET /downloads': lists({ active: [makeDownload()] }).handler, 'GET /system/status': () => systemStatus(false) });
+        renderWithClient(<DownloadQueue />);
+
+        expect(await screen.findByText('Le worker ne tourne pas : les téléchargements resteront en attente.')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Voir le diagnostic' })).toHaveAttribute('href', '/diagnostic');
+    });
+
+    it('ne dit rien quand le worker tourne', async () => {
+        mockApi({ 'GET /downloads': lists({ active: [makeDownload()] }).handler });
+        renderWithClient(<DownloadQueue />);
+
+        await screen.findByRole('progressbar');
+        expect(screen.queryByText(/Le worker ne tourne pas/)).not.toBeInTheDocument();
+    });
+});
+
+describe('Fichiers conservés et supprimés', () => {
+    it('indique la date de suppression prévue, ou un fichier déjà supprimé', async () => {
+        mockApi({
+            'GET /downloads': lists({
+                finished: [
+                    makeDownload({
+                        id: '01JF0000000000000000000005',
+                        status: 'completed',
+                        can_cancel: false,
+                        file_available: true,
+                        download_url: '/api/v1/downloads/01JF0000000000000000000005/file',
+                        expires_at: '2026-12-23T10:00:00Z',
+                    }),
+                    makeDownload({
+                        id: '01JF0000000000000000000006',
+                        title: 'Ancienne vidéo',
+                        status: 'completed',
+                        can_cancel: false,
+                        file_available: false,
+                        download_url: null,
+                    }),
+                ],
+            }).handler,
+        });
+        renderWithClient(<DownloadQueue />);
+
+        expect(await screen.findByText('Conservé jusqu’au 23 décembre 2026')).toBeInTheDocument();
+        expect(screen.getByText('Fichier supprimé par le nettoyage automatique')).toBeInTheDocument();
+        expect(screen.getAllByRole('link', { name: 'Enregistrer le fichier' })).toHaveLength(1);
+        expect(screen.getByRole('link', { name: 'Voir tout l’historique' })).toHaveAttribute('href', '/historique');
     });
 });

@@ -62,6 +62,7 @@ return [
         'api' => (int) env('CLIPBOX_RATE_LIMIT_API', 300),
         'analyze' => (int) env('CLIPBOX_RATE_LIMIT_ANALYZE', 20),
         'downloads' => (int) env('CLIPBOX_RATE_LIMIT_DOWNLOADS', 10),
+        'health' => (int) env('CLIPBOX_RATE_LIMIT_HEALTH', 20),
     ],
 
     'retention' => [

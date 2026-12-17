@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, formatEta, formatPercent, formatSpeed, formatTimeCode, parseTimeCode } from './format';
+import { formatBytes, formatDate, formatEta, formatPercent, formatRelative, formatSpeed, formatTimeCode, parseTimeCode } from './format';
 
 describe('horodatages', () => {
     it.each([
@@ -46,5 +46,22 @@ describe('tailles, débits et durées', () => {
         expect(formatPercent(99.9)).toBe('99\u00a0%');
         expect(formatPercent(100)).toBe('100\u00a0%');
         expect(formatPercent(-3)).toBe('0\u00a0%');
+    });
+});
+
+describe('dates', () => {
+    const now = new Date('2026-12-17T10:00:00Z');
+
+    it('affiche un délai relatif', () => {
+        expect(formatRelative('2026-12-17T09:59:57Z', now)).toBe('il y a 3\u00a0s');
+        expect(formatRelative('2026-12-17T09:55:00Z', now)).toBe('il y a 5\u00a0min');
+        expect(formatRelative('2026-12-17T07:00:00Z', now)).toBe('il y a 3\u00a0h');
+        expect(formatRelative('2026-12-10T07:00:00Z', now)).toMatch(/^le 10 déc\. 2026/);
+        // Horloges légèrement décalées : jamais de délai négatif.
+        expect(formatRelative('2026-12-17T10:00:02Z', now)).toBe('il y a 0\u00a0s');
+    });
+
+    it('affiche une date lisible', () => {
+        expect(formatDate('2026-12-23T10:00:00Z')).toBe('23 décembre 2026');
     });
 });

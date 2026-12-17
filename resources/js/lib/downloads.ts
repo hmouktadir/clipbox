@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import {
     cancelDownload,
@@ -8,6 +8,7 @@ import {
     retryDownload,
     type CreateDownloadInput,
     type Download,
+    type DownloadFilter,
 } from './api';
 
 /** Intervalle de rafraîchissement tant qu'un téléchargement est actif (cahier des charges : 1 s). */
@@ -31,7 +32,7 @@ export function useActiveDownloads() {
     const queryClient = useQueryClient();
     const query = useQuery({
         queryKey: downloadKeys.active,
-        queryFn: () => listDownloads('active', 50),
+        queryFn: () => listDownloads({ status: 'active', perPage: 50 }),
         select: (page) => page.data,
         refetchInterval: (q) => ((q.state.data?.data.length ?? 0) > 0 ? POLL_INTERVAL_MS : false),
     });
@@ -53,7 +54,7 @@ export function useActiveDownloads() {
 export function useRecentDownloads() {
     return useQuery({
         queryKey: downloadKeys.recent,
-        queryFn: () => listDownloads('finished', RECENT_LIMIT),
+        queryFn: () => listDownloads({ status: 'finished', perPage: RECENT_LIMIT }),
         select: (page) => page.data,
     });
 }
@@ -80,4 +81,26 @@ export function useDownloadActions() {
     const remove = useMutation({ mutationFn: (d: Download) => deleteDownload(d.id), onSettled: invalidate });
 
     return { cancel, retry, remove };
+}
+
+export interface HistoryFilters {
+    status?: DownloadFilter | undefined;
+    q?: string | undefined;
+    page: number;
+}
+
+export const HISTORY_PER_PAGE = 20;
+
+/**
+ * Page d'historique. Les résultats précédents restent affichés pendant le
+ * chargement de la page suivante ; rafraîchie chaque seconde si un
+ * téléchargement affiché est encore actif.
+ */
+export function useDownloadHistory(filters: HistoryFilters) {
+    return useQuery({
+        queryKey: [...downloadKeys.all, 'history', filters],
+        queryFn: () => listDownloads({ ...filters, perPage: HISTORY_PER_PAGE }),
+        placeholderData: keepPreviousData,
+        refetchInterval: (q) => (q.state.data?.data.some((d) => d.can_cancel) ? POLL_INTERVAL_MS : false),
+    });
 }

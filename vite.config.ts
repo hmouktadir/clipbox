@@ -28,5 +28,9 @@ export default defineConfig({
         include: ['resources/js/**/*.test.{ts,tsx}'],
         restoreMocks: true,
         css: false,
+        // Avec un worker par cœur (13 ici) et peu de mémoire libre, Vitest échouait souvent au
+        // démarrage (« failed to find the current suite » dans setup.ts). Limité à 4, c’est devenu
+        // rare (2 échecs sur une vingtaine de lancements) : relancer npm test si cela arrive.
+        maxWorkers: 4,
     },
 });

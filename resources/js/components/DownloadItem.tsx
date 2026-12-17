@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Download } from '../lib/api';
 import { useDownloadActions } from '../lib/downloads';
-import { formatBytes, formatEta, formatPercent, formatSpeed, formatTimeCode } from '../lib/format';
+import { formatBytes, formatDate, formatDateTime, formatEta, formatPercent, formatSpeed, formatTimeCode } from '../lib/format';
 import { ProgressBar } from './ProgressBar';
 import { buttonDanger, buttonQuiet, buttonSecondary } from './ui';
 
@@ -16,7 +16,13 @@ function clipLabel(download: Download): string | null {
 }
 
 /** Une ligne de la file : progression, état et actions possibles. */
-export function DownloadItem({ download }: { download: Download }) {
+interface DownloadItemProps {
+    download: Download;
+    /** Affiche la date de création (historique). */
+    showDate?: boolean;
+}
+
+export function DownloadItem({ download, showDate = false }: DownloadItemProps) {
     const { cancel, retry, remove } = useDownloadActions();
     const [confirmDelete, setConfirmDelete] = useState(false);
     const actionError = cancel.error ?? retry.error ?? remove.error;
@@ -45,6 +51,7 @@ export function DownloadItem({ download }: { download: Download }) {
                     <span>{download.format_label}</span>
                     {quality ? <span>{quality}</span> : null}
                     {clip ? <span className="figures">{clip}</span> : null}
+                    {showDate ? <time dateTime={download.created_at}>{formatDateTime(download.created_at)}</time> : null}
                 </p>
 
                 <div className="mt-2.5">
@@ -160,10 +167,15 @@ function Status({ download }: { download: Download }) {
             );
         case 'completed':
             return (
-                <p className="text-sm">
+                <p className="flex flex-wrap gap-x-3 text-sm">
                     <span className="font-medium text-ok">Terminé</span>
                     {download.file_size !== null ? (
-                        <span className="figures ml-3 text-muted">{formatBytes(download.file_size)}</span>
+                        <span className="figures text-muted">{formatBytes(download.file_size)}</span>
+                    ) : null}
+                    {!download.file_available ? (
+                        <span className="text-muted">Fichier supprimé par le nettoyage automatique</span>
+                    ) : download.expires_at ? (
+                        <span className="text-muted">Conservé jusqu’au {formatDate(download.expires_at)}</span>
                     ) : null}
                 </p>
             );

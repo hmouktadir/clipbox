@@ -7,6 +7,7 @@
 
 use App\Http\Controllers\AnalyzeVideoController;
 use App\Http\Controllers\DownloadController;
+use App\Http\Controllers\SystemController;
 use Illuminate\Support\Facades\Route;
 
 // Identifiant de téléchargement : ULID uniquement (sinon 404).
@@ -15,6 +16,15 @@ Route::pattern('download', '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}');
 Route::post('/videos/analyze', AnalyzeVideoController::class)
     ->middleware('throttle:analyze')
     ->name('videos.analyze');
+
+Route::controller(SystemController::class)
+    ->prefix('system')
+    ->name('system.')
+    ->group(function () {
+        Route::get('/status', 'status')->name('status');
+        // Lance yt-dlp, FFmpeg et le runtime JavaScript (--version) : débit limité.
+        Route::get('/health', 'health')->middleware('throttle:health')->name('health');
+    });
 
 Route::controller(DownloadController::class)
     ->prefix('downloads')

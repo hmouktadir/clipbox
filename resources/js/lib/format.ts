@@ -71,3 +71,38 @@ export function formatEta(totalSeconds: number): string {
 export function formatPercent(progress: number): string {
     return `${Math.floor(Math.min(100, Math.max(0, progress)))}\u00a0%`;
 }
+
+const dateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
+const dateOnly = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+const timeOnly = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+/** « 16 déc. 2026, 14:01 ». */
+export function formatDateTime(iso: string): string {
+    return dateTime.format(new Date(iso));
+}
+
+/** « 23 décembre 2026 ». */
+export function formatDate(iso: string): string {
+    return dateOnly.format(new Date(iso));
+}
+
+/** « 14:05:12 ». */
+export function formatTime(date: Date): string {
+    return timeOnly.format(date);
+}
+
+/** « il y a 3 s », « il y a 5 min », « il y a 2 h », sinon la date. */
+export function formatRelative(iso: string, now: Date = new Date()): string {
+    const seconds = Math.max(0, Math.round((now.getTime() - new Date(iso).getTime()) / 1000));
+
+    if (seconds < 60) {
+        return `il y a ${seconds}\u00a0s`;
+    }
+    if (seconds < 3600) {
+        return `il y a ${Math.floor(seconds / 60)}\u00a0min`;
+    }
+    if (seconds < 86400) {
+        return `il y a ${Math.floor(seconds / 3600)}\u00a0h`;
+    }
+    return `le ${formatDateTime(iso)}`;
+}

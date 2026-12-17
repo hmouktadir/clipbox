@@ -24,9 +24,11 @@ class DownloadController extends Controller
     {
         $direction = $request->oldestFirst() ? 'asc' : 'desc';
         $statuses = $request->statuses();
+        $search = $request->search();
 
         $downloads = Download::query()
             ->when($statuses !== null, fn ($query) => $query->whereIn('status', DownloadStatus::values($statuses ?? [])))
+            ->when($search !== null, fn ($query) => $query->search((string) $search))
             ->orderBy('created_at', $direction)
             ->orderBy('id', $direction)
             ->paginate($request->perPage())
