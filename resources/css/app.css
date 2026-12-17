@@ -7,60 +7,77 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Palette ClipBox : gris-bleu froid, encre bleu nuit, accent cobalt.
- * Les couleurs passent par des variables pour que chaque classe
- * (bg-paper, text-ink, border-line…) s'adapte seule au thème.
- * Contrastes vérifiés WCAG AA (texte courant et texte atténué).
+ * Identité « table de montage » : panneaux graphite (sombre) ou gris studio
+ * (clair), ambre des points d'entrée et de sortie comme seule couleur vive.
+ * Deux couleurs de piste disent ce qu'on télécharge : vidéo (V) ou audio (A).
+ * Les couleurs passent par des variables : chaque classe (bg-paper, text-ink…)
+ * suit le thème. Contrastes vérifiés WCAG AA pour le texte.
  */
 :root {
-    /* Les contrôles natifs (cases, curseurs, barres de défilement) suivent le thème choisi, pas celui du système. */
+    /* Les contrôles natifs (cases, curseurs, barres de défilement) suivent le thème choisi. */
     color-scheme: light;
-    --c-paper: #eef1f4;
-    --c-surface: #ffffff;
-    --c-ink: #16202a;
-    --c-muted: #56626e;
-    --c-line: #cbd3db;
-    --c-accent: #2741d9;
-    --c-accent-ink: #ffffff;
-    --c-accent-soft: #dde3ff;
+    --c-paper: #e4e2dd;
+    --c-surface: #f3f2ee;
+    --c-raised: #ffffff;
+    --c-ink: #1e2126;
+    --c-muted: #565a61;
+    --c-line: #c4c1b9;
+    --c-accent: #e8952a;
+    --c-accent-ink: #1e2126;
+    --c-accent-text: #8a4f00;
+    --c-accent-soft: #f6dfbd;
+    --c-video: #5866d6;
+    --c-audio: #147a5b;
     --c-ok: #17784a;
     --c-danger: #b42318;
-    --c-danger-soft: #fde7e4;
+    --c-danger-soft: #f8dcd7;
+    --c-shadow: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 1px 2px rgb(30 33 38 / 0.12);
 }
 
 .dark {
     color-scheme: dark;
-    --c-paper: #121a24;
-    --c-surface: #1a2431;
-    --c-ink: #e7ecf1;
-    --c-muted: #9da9b6;
-    --c-line: #2e3b4a;
-    --c-accent: #8da0ff;
-    --c-accent-ink: #121a24;
-    --c-accent-soft: #26325c;
-    --c-ok: #5bc88e;
-    --c-danger: #ff8a7a;
-    --c-danger-soft: #3b1f22;
+    --c-paper: #1b1e23;
+    --c-surface: #23272d;
+    --c-raised: #2c3138;
+    --c-ink: #ebe9e4;
+    --c-muted: #a2a7ae;
+    --c-line: #393f48;
+    --c-accent: #f0a531;
+    --c-accent-ink: #1b1e23;
+    --c-accent-text: #f4b350;
+    --c-accent-soft: #3b3121;
+    --c-video: #8d98ff;
+    --c-audio: #4fcaa0;
+    --c-ok: #62cf8e;
+    --c-danger: #ff7c6d;
+    --c-danger-soft: #3d2327;
+    --c-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 1px 2px rgb(0 0 0 / 0.35);
 }
 
 @theme {
     --color-paper: var(--c-paper);
     --color-surface: var(--c-surface);
+    --color-raised: var(--c-raised);
     --color-ink: var(--c-ink);
     --color-muted: var(--c-muted);
     --color-line: var(--c-line);
     --color-accent: var(--c-accent);
     --color-accent-ink: var(--c-accent-ink);
+    --color-accent-text: var(--c-accent-text);
     --color-accent-soft: var(--c-accent-soft);
+    --color-video: var(--c-video);
+    --color-audio: var(--c-audio);
     --color-ok: var(--c-ok);
     --color-danger: var(--c-danger);
     --color-danger-soft: var(--c-danger-soft);
 
-    /* Bahnschrift (livrée avec Windows) pour les titres et les chiffres, Segoe UI pour le texte. */
+    --shadow-panel: var(--c-shadow);
+
+    /* Bahnschrift (livrée avec Windows) : titres, temps, pistes. Segoe UI : texte courant. */
     --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
     --font-display: Bahnschrift, 'DIN Alternate', 'Roboto Condensed', 'Segoe UI', system-ui, sans-serif;
 
-    /* Échelle typographique (rapport ~1,25). */
+    /* Échelle typographique (rapport ~1,25), plus un grand temps pour le moniteur. */
     --text-xs: 0.8125rem;
     --text-sm: 0.9375rem;
     --text-base: 1rem;
@@ -68,6 +85,16 @@
     --text-xl: 1.5rem;
     --text-2xl: 1.875rem;
     --text-3xl: 2.375rem;
+    --text-timecode: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem);
+
+    --animate-dialog-in: dialog-in 160ms ease-out;
+}
+
+@keyframes dialog-in {
+    from {
+        opacity: 0;
+        scale: 0.98;
+    }
 }
 
 @layer base {
@@ -94,9 +121,16 @@
         font-variant-numeric: tabular-nums;
     }
 
+    /* Bahnschrift semi-condensée pour les titres et le grand temps. */
+    .condensed {
+        font-family: var(--font-display);
+        font-stretch: 87.5%;
+    }
+
     /*
      * Frise de l'extrait : deux curseurs natifs superposés (accessibles au
-     * clavier). Seules les poignées reçoivent le pointeur.
+     * clavier). Seules les poignées reçoivent le pointeur. Les poignées ont la
+     * forme des points d'entrée et de sortie d'un logiciel de montage.
      */
     .clip-range {
         position: absolute;
@@ -122,21 +156,22 @@
     .clip-range::-webkit-slider-thumb {
         appearance: none;
         pointer-events: auto;
-        width: 14px;
+        width: 16px;
         height: 100%;
-        border-radius: 3px;
+        border-radius: 2px;
         background: var(--c-accent);
-        border: 2px solid var(--c-surface);
+        box-shadow: 0 0 0 2px var(--c-paper);
         cursor: ew-resize;
     }
 
     .clip-range::-moz-range-thumb {
         pointer-events: auto;
-        width: 10px;
-        height: calc(100% - 4px);
-        border-radius: 3px;
+        width: 16px;
+        height: 100%;
+        border: 0;
+        border-radius: 2px;
         background: var(--c-accent);
-        border: 2px solid var(--c-surface);
+        box-shadow: 0 0 0 2px var(--c-paper);
         cursor: ew-resize;
     }
 
@@ -145,14 +180,14 @@
     }
 
     .clip-range:focus-visible::-webkit-slider-thumb {
-        box-shadow: 0 0 0 3px var(--c-paper), 0 0 0 5px var(--c-accent);
+        box-shadow: 0 0 0 2px var(--c-paper), 0 0 0 4px var(--c-ink);
     }
 
     .clip-range:focus-visible::-moz-range-thumb {
-        box-shadow: 0 0 0 3px var(--c-paper), 0 0 0 5px var(--c-accent);
+        box-shadow: 0 0 0 2px var(--c-paper), 0 0 0 4px var(--c-ink);
     }
 
-    /* Graduations de la frise et des barres de progression. */
+    /* Graduations de la règle de temps et des pistes. */
     .ticks {
         background-image: repeating-linear-gradient(
             to right,
@@ -161,15 +196,31 @@
         );
     }
 
-    /* Barre indéterminée (durée inconnue, traitement FFmpeg). */
+    /* Perforations au-dessus et au-dessous de la pellicule. */
+    .sprockets {
+        background-image: radial-gradient(circle, var(--c-paper) 0 1.6px, transparent 2px);
+        background-size: 9px 6px;
+        background-repeat: repeat-x;
+    }
+
+    /* Bloc indéterminé (durée inconnue, traitement FFmpeg). */
     .progress-indeterminate {
         background-image: repeating-linear-gradient(
             -45deg,
-            var(--c-accent) 0 8px,
-            color-mix(in srgb, var(--c-accent) 55%, transparent) 8px 16px
+            var(--track-color, var(--c-accent)) 0 8px,
+            color-mix(in srgb, var(--track-color, var(--c-accent)) 55%, transparent) 8px 16px
         );
         background-size: 22.6px 22.6px;
         animation: progress-slide 0.9s linear infinite;
+    }
+
+    /* Bloc en échec : hachures rouges. */
+    .hatched-danger {
+        background-image: repeating-linear-gradient(
+            -45deg,
+            color-mix(in srgb, var(--c-danger) 30%, transparent) 0 6px,
+            transparent 6px 12px
+        );
     }
 
     @keyframes progress-slide {

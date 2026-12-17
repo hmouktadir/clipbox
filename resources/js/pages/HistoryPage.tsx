@@ -1,7 +1,8 @@
 import { useEffect, useId, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { DownloadItem } from '../components/DownloadItem';
-import { buttonSecondary, textInput } from '../components/ui';
+import { SearchIcon } from '../components/Icons';
+import { buttonSecondary, panel, textInput, textLink } from '../components/ui';
 import type { DownloadFilter } from '../lib/api';
 import { useDownloadHistory } from '../lib/downloads';
 
@@ -85,36 +86,39 @@ export function HistoryPage() {
     const filtered = q !== '' || status !== undefined;
 
     return (
-        <div className="space-y-8">
-            <h1 className="font-display text-3xl font-semibold tracking-tight [font-stretch:87.5%]">Historique</h1>
+        <div className="space-y-6">
+            <h1 className="condensed text-3xl font-semibold tracking-tight">Historique</h1>
 
             <form
                 role="search"
-                className="flex flex-col gap-4 sm:flex-row sm:items-end"
+                className="flex flex-col gap-3 sm:flex-row sm:items-end"
                 onSubmit={(e) => {
                     e.preventDefault();
                     update({ q: draft.trim(), page: null });
                 }}
             >
                 <div className="min-w-0 flex-1">
-                    <label htmlFor={`${id}-q`} className="mb-1 block text-sm font-medium">
+                    <label htmlFor={`${id}-q`} className="mb-1 block text-sm font-medium text-muted">
                         Rechercher
                     </label>
-                    <input
-                        id={`${id}-q`}
-                        type="search"
-                        autoComplete="off"
-                        placeholder="Titre, chaîne ou identifiant de la vidéo"
-                        maxLength={100}
-                        className={textInput}
-                        value={draft}
-                        onChange={(e) => {
-                            setDraft(e.target.value);
-                        }}
-                    />
+                    <div className="relative">
+                        <SearchIcon className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+                        <input
+                            id={`${id}-q`}
+                            type="search"
+                            autoComplete="off"
+                            placeholder="Titre, chaîne ou identifiant de la vidéo"
+                            maxLength={100}
+                            className={`${textInput} pl-10`}
+                            value={draft}
+                            onChange={(e) => {
+                                setDraft(e.target.value);
+                            }}
+                        />
+                    </div>
                 </div>
                 <div className="sm:w-60">
-                    <label htmlFor={`${id}-statut`} className="mb-1 block text-sm font-medium">
+                    <label htmlFor={`${id}-statut`} className="mb-1 block text-sm font-medium text-muted">
                         Statut
                     </label>
                     <select
@@ -134,7 +138,7 @@ export function HistoryPage() {
                 </div>
             </form>
 
-            <section aria-labelledby={`${id}-resultats`} aria-busy={history.isFetching}>
+            <section aria-labelledby={`${id}-resultats`} aria-busy={history.isFetching} className={`${panel} p-4 sm:p-5`}>
                 <h2 id={`${id}-resultats`} className="sr-only">
                     Résultats
                 </h2>
@@ -167,7 +171,7 @@ export function HistoryPage() {
                         }}
                     />
                 ) : (
-                    <ul className="mt-1 divide-y divide-line">
+                    <ul className="mt-3">
                         {items.map((download) => (
                             <DownloadItem key={download.id} download={download} showDate />
                         ))}
@@ -175,7 +179,7 @@ export function HistoryPage() {
                 )}
 
                 {meta && meta.last_page > 1 ? (
-                    <nav aria-label="Pagination" className="mt-6 flex flex-wrap items-center gap-4">
+                    <nav aria-label="Pagination" className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                         <button
                             type="button"
                             className={buttonSecondary}
@@ -222,7 +226,7 @@ function EmptyHistory({ filtered, q, onClear }: { filtered: boolean; q: string; 
     return (
         <p className="mt-3 text-sm text-muted">
             Aucun téléchargement pour l’instant.{' '}
-            <Link to="/" className="font-medium text-accent underline underline-offset-2">
+            <Link to="/" className={textLink}>
                 Télécharger une vidéo
             </Link>
         </p>

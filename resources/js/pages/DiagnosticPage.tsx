@@ -1,4 +1,5 @@
-import { buttonSecondary } from '../components/ui';
+import { RetryIcon } from '../components/Icons';
+import { buttonSecondary, panel } from '../components/ui';
 import type { SystemHealth } from '../lib/api';
 import { formatBytes, formatRelative, formatTime } from '../lib/format';
 import { useSystemHealth, YTDLP_MAX_AGE_DAYS, ytDlpVersionAgeDays } from '../lib/system';
@@ -17,14 +18,21 @@ export interface Check {
 const LEVEL_TEXT: Record<Level, string> = { ok: 'OK', warning: 'Attention', error: 'Problème' };
 const LEVEL_CLASS: Record<Level, string> = {
     ok: 'text-ok',
-    warning: 'text-muted',
+    warning: 'text-accent-text',
     error: 'text-danger',
 };
 const LEVEL_MARK: Record<Level, string> = {
-    ok: 'bg-ok',
-    warning: 'border-2 border-muted',
-    error: 'bg-danger',
+    ok: 'bg-ok shadow-[0_0_6px_var(--c-ok)]',
+    warning: 'bg-accent shadow-[0_0_6px_var(--c-accent)]',
+    error: 'bg-danger shadow-[0_0_6px_var(--c-danger)]',
 };
+
+/** Couleur du résumé : celle du pire niveau trouvé. */
+const SUMMARY_CLASS: Record<Level, string> = { ok: 'text-ok', warning: 'text-accent-text', error: 'text-danger' };
+
+function worstLevel(checks: Check[]): Level {
+    return checks.some((check) => check.level === 'error') ? 'error' : checks.some((check) => check.level === 'warning') ? 'warning' : 'ok';
+}
 
 const RUNTIME_NAMES: Record<string, string> = { deno: 'Deno', node: 'Node.js', bun: 'Bun', quickjs: 'QuickJS' };
 
@@ -171,9 +179,9 @@ export function DiagnosticPage() {
     const problems = checks.filter((check) => check.level !== 'ok').length;
 
     return (
-        <div className="space-y-8">
+        <div className="space-y-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
-                <h1 className="font-display text-3xl font-semibold tracking-tight [font-stretch:87.5%]">Diagnostic</h1>
+                <h1 className="condensed text-3xl font-semibold tracking-tight">Diagnostic</h1>
                 <button
                     type="button"
                     className={buttonSecondary}
@@ -182,6 +190,7 @@ export function DiagnosticPage() {
                         void health.refetch();
                     }}
                 >
+                    <RetryIcon />
                     {health.isFetching ? 'Vérification…' : 'Vérifier à nouveau'}
                 </button>
             </div>
@@ -194,7 +203,7 @@ export function DiagnosticPage() {
                         {health.error.message}
                     </p>
                 ) : (
-                    <p className={`font-medium ${problems === 0 ? 'text-ok' : 'text-danger'}`}>
+                    <p className={`font-medium ${SUMMARY_CLASS[worstLevel(checks)]}`}>
                         {problems === 0
                             ? 'Tout est prêt.'
                             : `${problems} point${problems > 1 ? 's' : ''} à vérifier.`}
@@ -206,42 +215,44 @@ export function DiagnosticPage() {
             </div>
 
             {checks.length > 0 ? (
-                <table className="w-full border-collapse text-left text-sm">
-                    <caption className="sr-only">État de l’installation</caption>
-                    <thead>
-                        <tr className="border-b border-line text-muted">
-                            <th scope="col" className="py-2 pr-4 font-medium">
-                                Élément
-                            </th>
-                            <th scope="col" className="py-2 pr-4 font-medium">
-                                État
-                            </th>
-                            <th scope="col" className="py-2 font-medium">
-                                Détail
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line">
-                        {checks.map((check) => (
-                            <tr key={check.key} className="align-top">
-                                <th scope="row" className="py-3 pr-4 font-medium">
-                                    {check.label}
+                <div className={`${panel} overflow-x-auto px-4 sm:px-5`}>
+                    <table className="w-full border-collapse text-left text-sm">
+                        <caption className="sr-only">État de l’installation</caption>
+                        <thead>
+                            <tr className="border-b border-line text-muted">
+                                <th scope="col" className="py-3 pr-4 font-medium">
+                                    Élément
                                 </th>
-                                <td className={`py-3 pr-4 whitespace-nowrap ${LEVEL_CLASS[check.level]}`}>
-                                    <span
-                                        className={`mr-2 inline-block size-2.5 rounded-full align-middle ${LEVEL_MARK[check.level]}`}
-                                        aria-hidden="true"
-                                    />
-                                    {LEVEL_TEXT[check.level]}
-                                </td>
-                                <td className="py-3">
-                                    <span className="figures">{check.value}</span>
-                                    {check.help ? <p className="mt-1 max-w-prose text-muted">{check.help}</p> : null}
-                                </td>
+                                <th scope="col" className="py-3 pr-4 font-medium">
+                                    État
+                                </th>
+                                <th scope="col" className="py-3 font-medium">
+                                    Détail
+                                </th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody className="divide-y divide-line">
+                            {checks.map((check) => (
+                                <tr key={check.key} className="align-top">
+                                    <th scope="row" className="py-3 pr-4 font-medium">
+                                        {check.label}
+                                    </th>
+                                    <td className={`py-3 pr-4 whitespace-nowrap ${LEVEL_CLASS[check.level]}`}>
+                                        <span
+                                            className={`mr-2 inline-block size-2.5 rounded-full align-middle ${LEVEL_MARK[check.level]}`}
+                                            aria-hidden="true"
+                                        />
+                                        {LEVEL_TEXT[check.level]}
+                                    </td>
+                                    <td className="py-3">
+                                        <span className="figures text-base">{check.value}</span>
+                                        {check.help ? <p className="mt-1 max-w-prose text-muted">{check.help}</p> : null}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
             ) : null}
         </div>
     );

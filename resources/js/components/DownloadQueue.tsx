@@ -4,7 +4,7 @@ import type { Download } from '../lib/api';
 import { useActiveDownloads, useRecentDownloads } from '../lib/downloads';
 import { DownloadItem } from './DownloadItem';
 import { WorkerWarning } from './WorkerWarning';
-import { buttonSecondary } from './ui';
+import { buttonSecondary, panel, textLink } from './ui';
 
 /**
  * Téléchargements en cours (rafraîchis chaque seconde) et derniers terminés.
@@ -16,18 +16,18 @@ export function DownloadQueue() {
     const announcement = useCompletionAnnouncement(active.data, recent.data);
 
     return (
-        <div className="space-y-10">
+        <div className="space-y-4">
             <p className="sr-only" aria-live="polite">
                 {announcement}
             </p>
 
             <WorkerWarning waiting={(active.data?.length ?? 0) > 0} />
 
-            <section aria-labelledby="titre-en-cours">
-                <h2 id="titre-en-cours" className="font-display text-lg font-semibold">
+            <section aria-labelledby="titre-en-cours" className={`${panel} p-4 sm:p-5`}>
+                <h2 id="titre-en-cours" className="condensed text-lg font-semibold">
                     En cours
                     {active.data && active.data.length > 0 ? (
-                        <span className="figures ml-2 font-normal text-muted">{active.data.length}</span>
+                        <span className="figures ml-2 rounded-full bg-accent px-2 py-0.5 text-sm font-semibold text-accent-ink">{active.data.length}</span>
                     ) : null}
                 </h2>
                 <QueryState
@@ -36,13 +36,13 @@ export function DownloadQueue() {
                 />
             </section>
 
-            <section aria-labelledby="titre-derniers">
-                <h2 id="titre-derniers" className="font-display text-lg font-semibold">
+            <section aria-labelledby="titre-derniers" className={`${panel} p-4 sm:p-5`}>
+                <h2 id="titre-derniers" className="condensed text-lg font-semibold">
                     Derniers téléchargements
                 </h2>
                 <QueryState query={recent} empty="Les téléchargements terminés apparaîtront ici." />
                 {recent.data && recent.data.length > 0 ? (
-                    <Link to="/historique" className="mt-3 inline-block text-sm font-medium text-accent underline underline-offset-2">
+                    <Link to="/historique" className={`${textLink} mt-3 inline-block text-sm`}>
                         Voir tout l’historique
                     </Link>
                 ) : null}
@@ -83,7 +83,7 @@ function QueryState({ query, empty }: { query: ListQuery; empty: string }) {
         return <p className="mt-3 text-sm text-muted">{empty}</p>;
     }
     return (
-        <ul className="mt-1 divide-y divide-line">
+        <ul className="mt-3">
             {query.data.map((download) => (
                 <DownloadItem key={download.id} download={download} />
             ))}

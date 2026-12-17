@@ -7,6 +7,8 @@ interface ClipRangeProps {
     start: number;
     end: number;
     onChange: (start: number, end: number) => void;
+    /** Miniature de la vidéo, répétée sur la pellicule. */
+    thumbnail?: string | undefined;
     /** Erreurs renvoyées par le serveur, par champ. */
     errors?: { start?: string | undefined; end?: string | undefined };
 }
@@ -18,16 +20,22 @@ export function tickStep(duration: number): number {
     return TICK_STEPS.find((step) => duration / step <= 12) ?? 7200;
 }
 
+/** Assez d'images pour couvrir la piste la plus large (16:9 à 56 px de haut). */
+const FRAMES = 14;
+
 /**
- * Frise de la vidéo : deux poignées (curseurs natifs, utilisables au clavier
- * avec les flèches, Page préc./suiv., Début/Fin) et deux champs de saisie
- * synchronisés. Le début reste toujours au moins une seconde avant la fin.
+ * Pellicule de la vidéo : deux poignées d'entrée et de sortie (curseurs
+ * natifs, utilisables au clavier avec les flèches, Page préc./suiv.,
+ * Début/Fin) et deux champs de saisie synchronisés. Le début reste toujours
+ * au moins une seconde avant la fin.
  */
-export function ClipRange({ duration, start, end, onChange, errors = {} }: ClipRangeProps) {
+export function ClipRange({ duration, start, end, onChange, thumbnail, errors = {} }: ClipRangeProps) {
     const id = useId();
     const step = tickStep(duration);
     const left = (start / duration) * 100;
     const right = (end / duration) * 100;
+    const marks = Array.from({ length: Math.floor(duration / step) + 1 }, (_, index) => index * step);
+    const labelEvery = marks.length > 7 ? 2 : 1;
 
     const setStart = (value: number) => {
         onChange(Math.min(Math.max(0, value), end - 1), end);
@@ -37,24 +45,57 @@ export function ClipRange({ duration, start, end, onChange, errors = {} }: ClipR
     };
 
     return (
-        <div className="space-y-4">
-            <div className="figures flex items-baseline justify-between text-xs text-muted" aria-hidden="true">
-                <span>0:00</span>
-                <span>{formatTimeCode(duration)}</span>
+        <div className="space-y-5">
+            <div aria-hidden="true">
+                {/* Règle de temps : graduations rondes, une étiquette sur une ou deux. */}
+                <div className="figures relative h-5 text-xs text-muted">
+                    {marks.map((mark, index) =>
+                        index % labelEvery === 0 && mark / duration < 0.94 ? (
+                            <span
+                                key={mark}
+                                className="absolute top-0 -translate-x-1/2 first:translate-x-0"
+                                style={{ left: `${(mark / duration) * 100}%` }}
+                            >
+                                {formatTimeCode(mark)}
+                            </span>
+                        ) : null,
+                    )}
+                    <span className="absolute top-0 right-0">{formatTimeCode(duration)}</span>
+                </div>
+                <div
+                    className="ticks h-1.5 border-x border-muted/60"
+                    style={{ ['--tick-step' as string]: `${(step / duration) * 100}%` }}
+                />
             </div>
 
-            <div className="relative h-11">
-                {/* Piste graduée et passage retenu (décoratifs : les curseurs portent l'information). */}
-                <div
-                    className="ticks absolute inset-x-0 inset-y-2 rounded-sm bg-line/50"
-                    style={{ ['--tick-step' as string]: `${(step / duration) * 100}%` }}
-                    aria-hidden="true"
-                />
-                <div
-                    className="absolute inset-y-2 rounded-sm bg-accent/25 ring-2 ring-accent ring-inset"
-                    style={{ left: `${left}%`, width: `${right - left}%` }}
-                    aria-hidden="true"
-                />
+            <div className="relative h-[72px] select-none">
+                {/* Pellicule et passage retenu : décoratifs, les curseurs portent l'information. */}
+                <div className="absolute inset-0 overflow-hidden rounded-[3px] bg-black" aria-hidden="true">
+                    <div className="sprockets absolute inset-x-0 top-0 h-2 bg-[#2b2f35]" />
+                    <div className="absolute inset-x-0 top-2 bottom-2 flex gap-[3px] overflow-hidden">
+                        {Array.from({ length: FRAMES }, (_, index) =>
+                            thumbnail ? (
+                                <img
+                                    key={index}
+                                    src={thumbnail}
+                                    alt=""
+                                    referrerPolicy="no-referrer"
+                                    className="aspect-video h-full shrink-0 object-cover"
+                                />
+                            ) : (
+                                <div key={index} className="aspect-video h-full shrink-0 bg-[#3a3f47]" />
+                            ),
+                        )}
+                    </div>
+                    <div className="sprockets absolute inset-x-0 bottom-0 h-2 bg-[#2b2f35]" />
+                    {/* Hors du passage : voilé. */}
+                    <div className="absolute inset-y-0 left-0 bg-paper/75" style={{ width: `${left}%` }} />
+                    <div className="absolute inset-y-0 right-0 bg-paper/75" style={{ width: `${100 - right}%` }} />
+                    <div
+                        className="absolute inset-y-0 border-y-[3px] border-accent"
+                        style={{ left: `${left}%`, width: `${right - left}%` }}
+                    />
+                </div>
                 <input
                     type="range"
                     className="clip-range"
@@ -83,11 +124,14 @@ export function ClipRange({ duration, start, end, onChange, errors = {} }: ClipR
                 />
             </div>
 
-            <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+            <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
                 <TimeField id={`${id}-start`} label="Début" value={start} onCommit={setStart} max={duration} error={errors.start} />
                 <TimeField id={`${id}-end`} label="Fin" value={end} onCommit={setEnd} max={duration} error={errors.end} />
-                <p className="basis-full text-sm text-muted sm:basis-auto sm:pt-7">
-                    Durée de l’extrait : <span className="figures text-ink">{formatTimeCode(end - start)}</span>
+                <p className="basis-full sm:ml-auto sm:basis-auto sm:pt-6 sm:text-right">
+                    <span className="text-sm text-muted">Durée de l’extrait</span>{' '}
+                    <span className="figures text-xl text-ink">
+                        {formatTimeCode(end - start)}
+                    </span>
                 </p>
             </div>
         </div>
@@ -145,7 +189,7 @@ function TimeField({ id, label, value, max, onCommit, error }: TimeFieldProps) {
                 inputMode="numeric"
                 autoComplete="off"
                 spellCheck={false}
-                className={`${textInput} figures`}
+                className={`${textInput} figures text-lg`}
                 value={draft ?? formatTimeCode(value)}
                 onChange={(e) => {
                     setDraft(e.target.value);

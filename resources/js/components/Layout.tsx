@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router';
+import { LogoMark } from './Icons';
 import { ThemeToggle } from './ThemeToggle';
 
 const links = [
@@ -7,30 +8,37 @@ const links = [
     { to: '/diagnostic', label: 'Diagnostic', end: false },
 ] as const;
 
+/** Barre d'application façon logiciel de montage : marque, onglets, thème. */
 export function Layout() {
     return (
         <div className="min-h-screen">
             <a
                 href="#contenu"
-                className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-ink"
+                className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-[5px] focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-ink"
             >
                 Aller au contenu
             </a>
-            <header className="border-b border-line">
-                <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-4 sm:px-6">
-                    <span className="font-display text-xl font-bold tracking-tight [font-stretch:87.5%]">ClipBox</span>
-                    <nav aria-label="Navigation principale" className="order-last w-full sm:order-none sm:w-auto sm:flex-1">
-                        <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            <header className="border-b border-line bg-surface">
+                <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 px-4 sm:px-6">
+                    <span className="condensed flex items-center gap-2 py-3 text-xl font-bold tracking-tight">
+                        <LogoMark />
+                        ClipBox
+                    </span>
+                    <nav
+                        aria-label="Navigation principale"
+                        className="order-last -mx-1 w-full overflow-x-auto sm:order-none sm:mx-0 sm:w-auto sm:flex-1"
+                    >
+                        <ul className="flex gap-1">
                             {links.map((link) => (
                                 <li key={link.to}>
                                     <NavLink
                                         to={link.to}
                                         end={link.end}
                                         className={({ isActive }) =>
-                                            `block border-b-2 px-1 py-1 text-sm font-medium transition-colors ${
+                                            `relative block px-3 py-3 text-sm font-medium transition-colors sm:py-4 ${
                                                 isActive
-                                                    ? 'border-accent text-ink'
-                                                    : 'border-transparent text-muted hover:text-ink'
+                                                    ? 'text-ink after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent'
+                                                    : 'text-muted hover:text-ink'
                                             }`
                                         }
                                     >
@@ -45,7 +53,7 @@ export function Layout() {
                     </div>
                 </div>
             </header>
-            <main id="contenu" className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+            <main id="contenu" className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
                 <Outlet />
             </main>
         </div>

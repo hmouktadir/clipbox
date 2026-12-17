@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { useSystemStatus } from '../lib/system';
+import { textLink } from './ui';
 
 interface WorkerWarningProps {
     /** Des téléchargements attendent : l'état du worker est revérifié régulièrement. */
@@ -18,16 +19,19 @@ export function WorkerWarning({ waiting }: WorkerWarningProps) {
     }
 
     return (
-        <div role="status" className="rounded-md border border-danger/40 bg-danger-soft px-4 py-3 text-sm">
-            <p className="font-medium text-danger">Le worker ne tourne pas : les téléchargements resteront en attente.</p>
-            <p className="mt-1 text-ink">
-                Lancez <code className="figures">composer dev</code> (ou{' '}
-                <code className="figures">php artisan queue:work --queue=downloads,default</code>), puis patientez
-                quelques secondes.{' '}
-                <Link to="/diagnostic" className="font-medium text-accent underline underline-offset-2">
-                    Voir le diagnostic
-                </Link>
-            </p>
+        <div role="status" className="flex gap-3 rounded-lg border border-danger/40 bg-danger-soft px-4 py-3 text-sm">
+            <span className="mt-1 size-2.5 shrink-0 rounded-full bg-danger" aria-hidden="true" />
+            <div>
+                <p className="font-medium text-danger">Le worker ne tourne pas : les téléchargements resteront en attente.</p>
+                <p className="mt-1 text-ink">
+                    Lancez <code className="figures">composer dev</code> (ou{' '}
+                    <code className="figures">php artisan queue:work --queue=downloads,default</code>), puis patientez
+                    quelques secondes.{' '}
+                    <Link to="/diagnostic" className={textLink}>
+                        Voir le diagnostic
+                    </Link>
+                </p>
+            </div>
         </div>
     );
 }

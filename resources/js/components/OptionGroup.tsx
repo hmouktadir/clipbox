@@ -16,12 +16,12 @@ export function OptionGroup<V extends string>({ legend, name, options, value, on
 
     return (
         <fieldset className="w-full sm:w-auto" aria-describedby={error ? `${id}-error` : undefined}>
-            <legend className="mb-2 text-sm font-medium">{legend}</legend>
-            <div className="flex rounded-md border border-line bg-paper p-1 sm:inline-flex">
+            <legend className="mb-1.5 text-sm font-medium text-muted">{legend}</legend>
+            <div className="flex flex-wrap gap-0.5 rounded-[6px] border border-line bg-paper p-0.5 sm:inline-flex">
                 {options.map((option) => (
                     <label
                         key={option.value}
-                        className="flex-1 cursor-pointer rounded px-3 py-1.5 text-center text-sm whitespace-nowrap sm:flex-none sm:px-3.5 font-medium text-muted transition-colors hover:text-ink has-checked:bg-surface has-checked:text-ink has-checked:shadow-[0_0_0_1px_var(--c-line)] has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent"
+                        className="flex-1 cursor-pointer rounded-[4px] px-3 py-1.5 text-center text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-ink sm:flex-none sm:px-3.5 has-checked:bg-raised has-checked:text-ink has-checked:shadow-panel has-checked:ring-1 has-checked:ring-line has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent"
                     >
                         <input
                             type="radio"
