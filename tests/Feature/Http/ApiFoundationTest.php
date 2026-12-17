@@ -2,6 +2,7 @@
 
 use App\Enums\ErrorCode;
 use App\Exceptions\ApiException;
+use App\Http\Middleware\AddSecurityHeaders;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -117,3 +118,19 @@ it('limite le débit de l’API et indique quand réessayer', function () {
 it('sert l’application React sur les adresses hors API', function (string $path) {
     $this->withoutVite()->get($path)->assertOk()->assertSee('<div id="root">', false);
 })->with(['/', '/historique', '/diagnostic']);
+
+it('interdit l’affichage dans un cadre et ajoute les en-têtes de sécurité', function (string $path) {
+    $response = $this->get($path);
+
+    foreach (AddSecurityHeaders::HEADERS as $name => $value) {
+        $response->assertHeader($name, $value);
+    }
+})->with(['/', '/historique', '/api/v1/_test/read', '/api/v1/nexiste-pas']);
+
+it('ajoute les en-têtes de sécurité même aux requêtes refusées', function () {
+    $this->withServerVariables(['REMOTE_ADDR' => '192.168.1.20'])
+        ->getJson('/api/v1/_test/read')
+        ->assertForbidden()
+        ->assertHeader('X-Frame-Options', 'DENY')
+        ->assertHeader('Content-Security-Policy', "frame-ancestors 'none'");
+});

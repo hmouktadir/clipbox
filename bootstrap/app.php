@@ -2,6 +2,7 @@
 
 use App\Exceptions\ApiErrorRenderer;
 use App\Exceptions\ApiException;
+use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\RequireSameOriginForWrites;
 use App\Http\Middleware\RestrictToLocalhost;
 use Illuminate\Foundation\Application;
@@ -17,7 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
         apiPrefix: 'api/v1',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->prepend(RestrictToLocalhost::class);
+        // Dans cet ordre : les en-têtes de sécurité s'appliquent aussi aux refus.
+        $middleware->prepend([AddSecurityHeaders::class, RestrictToLocalhost::class]);
 
         $middleware->api(append: [
             RequireSameOriginForWrites::class,
